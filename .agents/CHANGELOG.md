@@ -1,0 +1,44 @@
+# ThreatMiner Change History
+
+All completed tasks are logged chronologically below.
+
+## [2026-12-31] Task 1 — Project Governance & Workspace Initialization
+- Created `.agents/rules/project-rules.md` and root `AGENTS.md` enforcing all engineering, UI, naming, security, and testing rules from `Rule_CoBan.txt`.
+- Created `.agents/CHANGELOG.md` and gitignored private `.agents/SYSTEM_FEATURES.md`.
+- Configured `.gitignore` excluding secrets, `.agents/SYSTEM_FEATURES.md`, `.pgdata/`, virtualenvs, build outputs, and raw data files.
+
+## [2026-12-31] Task 2 — PostgreSQL 18 & Python/PySpark Environment Setup
+- Initialized local PostgreSQL 18 cluster (`.pgdata`) and provisioned `threatminer` database and role via environment configuration (`backend/.env`).
+- Created Python 3.13 virtual environment (`backend/.venv`) with PySpark 4.3, Polars 2.2, Pandas, PyArrow, MLxtend, Scikit-learn, FastAPI, SQLAlchemy 2, Psycopg 3, and ReportLab.
+
+## [2026-12-31] Task 3 — BCCC-CSE-CIC-IDS2018 Dataset Download & PySpark Profiling
+- Built `backend/app/services/dataset_downloader_service.py` and `backend/scripts/download_dataset.py` querying the HuggingFace `init5iv3/BCCC-CSE-CIC-IDS2018` parquet shards across all 12 shards.
+- Extracted 192,148 real network flow records across all 14 traffic classes (`Benign`, `Bot`, `DoS_HULK`, `DoS_SlowHTTP`, `DoS_Golden_Eye`, `DoS_Slowloris`, `DDoS_LOIC_HTTP`, `DDoS_HOIC`, `Brute_Force_SSH`, `Brute_Force_FTP`, `Brute_Force_Web`, `Brute_Force_XSS`, `SQL_Injection`, `Infiltration`) with 53 network flow features.
+- Profiled dataset via PySpark 4.3 + Polars and persisted full class distributions, missing/infinite ratios, feature statistics, and continuous histograms into PostgreSQL `datasets`.
+
+## [2026-12-31] Task 4 — Core Data Mining, Evaluation, Detection & Reporting Backend
+- Implemented leakage-free discretization (`discretizer_service.py`) fitting Quantile / Equal Width thresholds strictly on 70% stratified train split and freezing thresholds into `mining_models`.
+- Implemented PySpark MLlib FP-Growth & MLxtend FP-Growth mining (`fpgrowth_mining_service.py`) with Label strictly on rule RHS.
+- Implemented rule conflict resolution (`rule_matcher_service.py`) separating `Predicted Attack`, `No Alert`, and `Uncovered`.
+- Implemented held-out 30% test evaluation (`evaluation_service.py`) with multi-class Confusion Matrix, per-class Precision/Recall/F1, Macro-F1, FPR, Coverage, and Decision Tree / Random Forest baselines (`baseline_classifier_service.py`).
+- Implemented strict CSV schema validation and threat detection (`csv_detection_service.py`) plus CSV/JSON/PDF report exporter (`report_export_service.py`).
+- Implemented FastAPI REST routers (`routes_overview.py`, `routes_datasets.py`, `routes_mining.py`, `routes_evaluation.py`, `routes_detection.py`, `routes_reports.py`) with PostgreSQL ORM repositories.
+
+## [2026-12-31] Task 5 — Real Model Training & Pipeline Verification
+- Executed `backend/scripts/seed_initial_models.py` training 3 real PySpark MLlib FP-Growth models (`Balanced`, `Conservative`, `Exploratory EqualWidth`), running held-out 30% test evaluations with ML baselines, and verifying unseen unlabeled CSV detection (`1,200` flows).
+
+## [2026-12-31] Task 6 — Next.js Cybersecurity Dashboard & End-to-End Verification
+- Built Next.js 15 + React 19 + Tailwind CSS + Recharts dark cybersecurity dashboard across all 6 pages (`/`, `/datasets`, `/mining`, `/evaluation`, `/detection`, `/reports`).
+- Crafted 100% custom SVG icon library (`frontend/src/components/icons/ThreatIcons.tsx`) with zero default icon library dependencies.
+- Implemented centralized synchronized Vietnamese/English dictionary (`frontend/src/lib/i18n.ts`), AJAX filtering/search across all lists, Flow Forensic Inspection modal, Confusion Matrix heatmap, and CSV/JSON/PDF exports.
+- Verified clean `next build` production compilation, live API responses, schema-rejection negative test, and live rendered UI screenshots.
+
+## [2026-12-31] Task 7 — Targeted UI Polish & Full Baseline Coverage
+- Populated Decision Tree and Random Forest baseline comparisons across all 3 seeded test evaluations and added a comparative baseline metrics table beneath the chart in `frontend/src/app/evaluation/page.tsx`.
+- Fixed chart bar animation rendering, Y-axis label widths, Overview X-axis label padding, duration unit spacing, and `"Others"` donut aggregation in `frontend/src/app/page.tsx` and `frontend/src/app/evaluation/page.tsx`.
+- Fixed badge wrapping (`whitespace-nowrap`), mobile table horizontal scroll width, and synchronized bilingual `"báo cáo" / "reports"` counter in `frontend/src/app/reports/page.tsx` and `frontend/src/lib/i18n.ts`.
+
+## [2026-12-31] Task 8 — Full Responsive Refinement & GitHub Push
+- Rebuilt `/detection` CSV upload dropzone into a stacked 2-row responsive panel so drop instructions and sample/analyze actions never compress on split-pane (`768px–1024px`) or mobile (`390px`) screens.
+- Enforced `min-w` horizontal table scrolling, `whitespace-nowrap` badges/timestamps/buttons, and adaptive responsive controls across `/`, `/datasets`, `/mining`, `/evaluation`, `/detection`, and `/reports`.
+- Verified split-pane and mobile rendering, confirmed `.agents/SYSTEM_FEATURES.md` and `.env` files are excluded via `.gitignore`, and pushed repository to `https://github.com/DuyLinh0212/ThreatMiner.git`.
