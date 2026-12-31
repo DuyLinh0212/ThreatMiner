@@ -3,7 +3,6 @@ from pathlib import Path
 import time
 import pandas as pd
 import polars as pl
-from mlxtend.frequent_patterns import apriori as mlxtend_apriori
 from mlxtend.frequent_patterns import association_rules as mlxtend_association_rules
 from mlxtend.frequent_patterns import fpgrowth as mlxtend_fpgrowth
 from mlxtend.preprocessing import TransactionEncoder
@@ -163,28 +162,18 @@ def _mine_rules_with_mlxtend_engine(
     min_lift: float,
     max_rule_length: int,
     include_benign_rules: bool,
-    use_apriori: bool = False,
 ) -> list[dict]:
     total_tx = max(len(transactions), 1)
     encoder = TransactionEncoder()
     encoded_bool = encoder.fit(transactions).transform(transactions)
     encoded_df = pd.DataFrame(encoded_bool, columns=encoder.columns_)
 
-    if use_apriori:
-        freq_sets = mlxtend_apriori(
-            encoded_df,
-            min_support=min_support,
-            use_colnames=True,
-            max_len=max_rule_length,
-            low_memory=True,
-        )
-    else:
-        freq_sets = mlxtend_fpgrowth(
-            encoded_df,
-            min_support=min_support,
-            use_colnames=True,
-            max_len=max_rule_length,
-        )
+    freq_sets = mlxtend_fpgrowth(
+        encoded_df,
+        min_support=min_support,
+        use_colnames=True,
+        max_len=max_rule_length,
+    )
     if freq_sets.empty:
         return []
 
@@ -282,17 +271,6 @@ def mine_rules_with_algorithm(
             max_rule_length=max_rule_length,
             include_benign_rules=include_benign_rules,
         )
-    elif algorithm == AlgorithmType.MLXTEND_APRIORI:
-        mined = _mine_rules_with_mlxtend_engine(
-            transactions=transactions,
-            item_encoding_map=item_encoding_map,
-            min_support=min_support,
-            min_confidence=min_confidence,
-            min_lift=min_lift,
-            max_rule_length=max_rule_length,
-            include_benign_rules=include_benign_rules,
-            use_apriori=True,
-        )
     elif algorithm == AlgorithmType.MLXTEND_FPGROWTH:
         mined = _mine_rules_with_mlxtend_engine(
             transactions=transactions,
@@ -302,7 +280,6 @@ def mine_rules_with_algorithm(
             min_lift=min_lift,
             max_rule_length=max_rule_length,
             include_benign_rules=include_benign_rules,
-            use_apriori=False,
         )
     else:
         mined = _mine_rules_with_spark_fpgrowth(

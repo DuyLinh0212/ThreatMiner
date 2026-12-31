@@ -1,7 +1,6 @@
 from collections import defaultdict
 import numpy as np
 import pandas as pd
-from mlxtend.frequent_patterns import apriori as mlxtend_apriori
 from mlxtend.frequent_patterns import fpgrowth as mlxtend_fpgrowth
 from mlxtend.preprocessing import TransactionEncoder
 
@@ -29,27 +28,17 @@ def _compute_conviction_score(consequent_support: float, confidence: float) -> f
 
 def _mine_frequent_itemsets_for_slice(
     encoded_slice: pd.DataFrame,
-    algorithm: AlgorithmType,
     local_min_support: float,
     max_antecedent_len: int,
 ) -> list[tuple[str, ...]]:
     if encoded_slice.empty:
         return []
-    if algorithm == AlgorithmType.MLXTEND_APRIORI:
-        freq_df = mlxtend_apriori(
-            encoded_slice,
-            min_support=local_min_support,
-            use_colnames=True,
-            max_len=max_antecedent_len,
-            low_memory=True,
-        )
-    else:
-        freq_df = mlxtend_fpgrowth(
-            encoded_slice,
-            min_support=local_min_support,
-            use_colnames=True,
-            max_len=max_antecedent_len,
-        )
+    freq_df = mlxtend_fpgrowth(
+        encoded_slice,
+        min_support=local_min_support,
+        use_colnames=True,
+        max_len=max_antecedent_len,
+    )
     if freq_df.empty:
         return []
     return [tuple(sorted(str(x) for x in iset)) for iset in freq_df["itemsets"].tolist()]
@@ -109,7 +98,7 @@ def mine_class_balanced_rules_from_transactions(
         else:
             local_supp = max(0.18, min(0.40, min_support * 12.0))
 
-        # Keep only items that meet local_supp inside this class for fast Apriori/FP-Growth
+        # Keep only items that meet local_supp inside this class for fast FP-Growth
         col_means = slice_matrix.mean(axis=0)
         keep_cols = np.where(col_means >= local_supp)[0]
         if keep_cols.size == 0:
@@ -121,7 +110,6 @@ def mine_class_balanced_rules_from_transactions(
         )
         candidate_itemsets = _mine_frequent_itemsets_for_slice(
             encoded_slice=sub_df,
-            algorithm=algorithm,
             local_min_support=local_supp,
             max_antecedent_len=max_ant_len,
         )

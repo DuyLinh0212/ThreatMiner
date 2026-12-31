@@ -63,3 +63,8 @@ All completed tasks are logged chronologically below.
 - Built the new **Labels & Features Glossary** tab (`/glossary`, `frontend/src/app/glossary/page.tsx`, `GlossaryCards.tsx`, custom SVG `GlossaryNavIcon`) with AJAX debounced search, attack category/severity/feature-group filters, VI/EN synchronization, and responsive split-pane/mobile grid layout.
 - Fixed Recharts dark-on-dark tooltip text contrast across all 10 charts in the application via centralized `DARK_CHART_TOOLTIP_PROPS` (`frontend/src/lib/chartTheme.ts`, `#F8FAFC` item text & `#CBD5E1` label text on `#0B1224`) and `.recharts-tooltip-*` fallback styling in `globals.css`.
 - Updated `README.md` with the `/glossary` module, `GET /api/knowledge/glossary` endpoint, and stealth stress-test scripts, and verified all 3 updated areas live in browser.
+
+## [2026-12-31] Task 13 — Complete Removal of Apriori Engine & Database Records
+- Purged all 3 Apriori models (`#4`, `#5`, `#8`), `2,702` associated rules, `3` evaluations, `1` K-Fold validation run, `3` mining jobs, and corresponding parquet split files from PostgreSQL and local storage.
+- Removed `AlgorithmType.MLXTEND_APRIORI` and all Apriori code paths from backend (`enums.py`, `fpgrowth_mining_service.py`, `class_balanced_miner.py`, `routes_reports.py`) and frontend (`threatminer.ts`, `i18n.ts`, `MiningBuilderPanel.tsx`, `SavedModelsPanel.tsx`).
+- Replaced `backend/scripts/run_apriori_and_kfold_experiments.py` with `backend/scripts/run_fpgrowth_kfold_experiments.py` and updated `README.md` and `.agents/SYSTEM_FEATURES.md` so the platform focuses strictly on Spark MLlib FP-Growth and Python MLxtend FP-Growth.

@@ -15,8 +15,7 @@
   - **Strict No-Leakage Guarantee**: Train/Test split happens *before* discretization; thresholds are fitted strictly on the **70% Train split** and frozen into PostgreSQL `mining_models` for reuse on Test and uploaded CSVs.
 - **Multi-Engine Pattern Mining (`/mining`)**:
   - **Spark MLlib FP-Growth** (`pyspark.ml.fpm.FPGrowth`) for distributed big-data mining.
-  - **Python MLxtend FP-Growth** (`mlxtend.frequent_patterns.fpgrowth`).
-  - **Python MLxtend Apriori** (`mlxtend.frequent_patterns.apriori`) for direct algorithmic benchmarking.
+  - **Python MLxtend FP-Growth** (`mlxtend.frequent_patterns.fpgrowth`) for fast in-memory single-node mining and advanced rare-class / CBA / 2-stage pipelines.
   - **Class-Balanced Rare-Attack Mining**: Per-class local frequent itemset discovery combined with global vectorized Support/Confidence/Lift scoring to surface rare-attack rules.
   - Presets: **Conservative**, **Balanced**, **Exploratory**, and **Custom**.
 - **Association Rules Explorer & Attack Comparison (`/mining`)**:
@@ -51,7 +50,7 @@
 flowchart TD
     UI["Presentation Layer<br/>Next.js 15 · React 19 · TypeScript · Tailwind CSS · Recharts · Custom SVGs"]
     API["Application Layer<br/>FastAPI REST API · Schema Validation · Conflict Resolution · ReportLab PDF"]
-    PROC["Processing Layer<br/>PySpark 4.3 · Spark MLlib FP-Growth · Polars · MLxtend (FP-Growth & Apriori) · Scikit-learn"]
+    PROC["Processing Layer<br/>PySpark 4.3 · Spark MLlib FP-Growth · Polars · MLxtend FP-Growth · Scikit-learn"]
     DB["Storage Layer<br/>PostgreSQL 18 (8 Tables) · Local Parquet Dataset & Train/Test Splits · Upload/Export Storage"]
 
     UI <-->|"AJAX REST JSON / Multipart CSV"| API
@@ -65,7 +64,7 @@ flowchart TD
 | :--- | :--- | :--- |
 | **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS 4, Recharts | Responsive dark cybersecurity SOC dashboard (7 pages, VI/EN bilingual sync, custom SVG icons) |
 | **Backend API** | FastAPI, Uvicorn, Pydantic v2, ReportLab | REST API, CSV validation, rule matching orchestration, CSV/JSON/PDF report generation |
-| **Big Data & Mining** | PySpark 4.3 (Spark MLlib), Polars 2.2, Pandas, MLxtend, Scikit-learn | Parquet ETL, profiling, discretization, FP-Growth, Apriori, Stratified K-Fold CV, ML baselines |
+| **Big Data & Mining** | PySpark 4.3 (Spark MLlib), Polars 2.2, Pandas, MLxtend, Scikit-learn | Parquet ETL, profiling, discretization, FP-Growth, CBA/CMAR, Stratified K-Fold CV, ML baselines |
 | **Database & Storage** | PostgreSQL 18, SQLAlchemy 2, Psycopg 3, Apache Parquet | Persistent metadata, versioned models, frozen thresholds, rules, evaluations, K-Fold runs, detections |
 
 ---
@@ -84,15 +83,13 @@ Sourced directly from HuggingFace [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://hugg
 
 | Model / Method | Engine & Enhancements | Rules | Mining Time | Accuracy | Attack F1 | Macro-F1 (14 cls) | FPR | Coverage |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **IDS2018 Spark Balanced** | Spark MLlib FP-Growth (3-bin Quantile) | 1,060 | 51.7 s | 79.01% | 84.57% | 54.03% | 3.00% | 83.32% |
-| **IDS2018 Apriori Global** | MLxtend Apriori (3-bin Quantile) | 1,060 | 10.3 s | 79.01% | 84.57% | 54.03% | 3.00% | 83.32% |
-| **IDS2018 Spark Conservative** | Spark MLlib FP-Growth (High Support) | 54 | 22.5 s | 48.56% | 48.52% | 29.41% | 8.96% | 56.57% |
-| **IDS2018 Exploratory EqualWidth** | Spark MLlib FP-Growth (Equal Width) | 571 | 28.9 s | 81.54% | 94.65% | 56.95% | 18.13% | 100.00% |
-| **IDS2018 FP-Growth Semantic-Port** | Class-Balanced FP-Growth (4-bin + IANA Ports) | 948 | 9.0 s | 78.66% | 84.77% | 58.61% | 4.50% | 83.30% |
-| **IDS2018 Apriori Semantic-Port** | Class-Balanced Apriori (4-bin + IANA Ports) | 948 | 8.7 s | 78.66% | 84.77% | 58.61% | 4.50% | 83.30% |
-| **Package 1: Pure CBA+CMAR (Supervised)** | **Supervised Tree (5-bin) + CBA Pruning + CMAR Voting** *(100% Pure Rules)* | **55** | 37.2 s | 73.29% | 84.28% | **70.78%** | **0.14%** | 73.42% |
-| **Package 2a: Two-Stage Pure Rules** | **2-Stage Hierarchical (Benign Guard → Attacks) + CBA + CMAR** | **47** | 33.3 s | 70.81% | 81.92% | 67.47% | **0.11%** | 70.86% |
-| **Package 2b: Two-Stage Hybrid SOC** | **2-Stage Rules (`70.9%`) + Random Forest Fallback on Uncovered (`29.1%`)** | **47 + ML** | 33.3 s | **94.73%** | **99.89%** | **90.73%** | 0.47% | **100.00%** |
+| **FP-Growth (Spark) — Cân bằng** | Spark MLlib FP-Growth (3-bin Quantile) | 1,060 | 51.7 s | 79.01% | 84.57% | 54.03% | 3.00% | 83.32% |
+| **FP-Growth (Spark) — Chặt chẽ** | Spark MLlib FP-Growth (High Support) | 54 | 22.5 s | 48.56% | 48.52% | 29.41% | 8.96% | 56.57% |
+| **FP-Growth (Spark) — Mở rộng** | Spark MLlib FP-Growth (Equal Width) | 571 | 28.9 s | 81.54% | 94.65% | 56.95% | 18.13% | 100.00% |
+| **FP-Growth (Python) — Tách Port dịch vụ** | Class-Balanced FP-Growth (4-bin + IANA Ports) | 948 | 9.0 s | 78.66% | 84.77% | 58.61% | 4.50% | 83.30% |
+| **FP-Growth + CBA/CMAR — Thuần luật tối ưu** | **Supervised Tree (5-bin) + CBA Pruning + CMAR Voting** *(100% Pure Rules)* | **55** | 37.2 s | 73.29% | 84.28% | **70.78%** | **0.14%** | 73.42% |
+| **Hybrid SOC 2 tầng — Thuần luật** | **2-Stage Hierarchical (Benign Guard → Attacks) + CBA + CMAR** | **47** | 33.3 s | 70.81% | 81.92% | 67.47% | **0.11%** | 70.86% |
+| **Hybrid SOC 2 tầng — Khuyên dùng** | **2-Stage Rules (`70.9%`) + Random Forest Fallback on Uncovered (`29.1%`)** | **47 + ML** | 33.3 s | **94.73%** | **99.89%** | **90.73%** | 0.47% | **100.00%** |
 | **Baseline: Decision Tree** | Scikit-learn (`max_depth=12`, same split) | — | 4.6 s | 94.74% | 99.93% | 91.16% | 0.07% | 100.00% |
 | **Baseline: Random Forest** | Scikit-learn (`n_estimators=60`, same split) | — | 1.2 s | 94.74% | 99.93% | 83.36% | 0.03% | 100.00% |
 
@@ -100,16 +97,15 @@ Sourced directly from HuggingFace [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://hugg
 
 | Model Evaluated (Leakage-Free 5-Fold CV) | Accuracy | Attack F1 | Macro-F1 | FPR | Coverage |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **IDS2018 Spark Balanced (3-bin Quantile)** | `78.93% ± 0.24%` | `84.64% ± 0.10%` | `53.95% ± 0.18%` | `2.99% ± 0.09%` | `83.31% ± 0.00%` |
-| **IDS2018 Apriori Class-Balanced (3-bin)** | `78.39% ± 0.33%` | `84.44% ± 0.14%` | `53.57% ± 0.23%` | `4.81% ± 0.12%` | `83.31% ± 0.01%` |
-| **IDS2018 FP-Growth Semantic-Port (4-bin)** | `78.69% ± 0.08%` | `84.68% ± 0.07%` | `56.30% ± 2.95%` | `4.49% ± 0.06%` | `83.29% ± 0.01%` |
-| **Package 1: Pure CBA+CMAR (Supervised Tree)** | `69.45% ± 2.71%` | `84.16% ± 0.07%` | **`60.22% ± 3.27%`** | `0.15% ± 0.04%` | `69.53% ± 2.68%` |
-| **Package 2: Two-Stage Hybrid SOC (Rules + ML Fallback)** | **`94.57% ± 0.06%`** | **`99.87% ± 0.02%`** | **`84.80% ± 3.43%`** | `0.61% ± 0.09%` | **`100.00%`** |
+| **FP-Growth (Spark) — Cân bằng (3-bin Quantile)** | `78.93% ± 0.24%` | `84.64% ± 0.10%` | `53.95% ± 0.18%` | `2.99% ± 0.09%` | `83.31% ± 0.00%` |
+| **FP-Growth (Python) — Tách Port dịch vụ (4-bin)** | `78.69% ± 0.08%` | `84.68% ± 0.07%` | `56.30% ± 2.95%` | `4.49% ± 0.06%` | `83.29% ± 0.01%` |
+| **FP-Growth + CBA/CMAR — Thuần luật tối ưu** | `69.45% ± 2.71%` | `84.16% ± 0.07%` | **`60.22% ± 3.27%`** | `0.15% ± 0.04%` | `69.53% ± 2.68%` |
+| **Hybrid SOC 2 tầng — Khuyên dùng (Rules + ML Fallback)** | **`94.57% ± 0.06%`** | **`99.87% ± 0.02%`** | **`84.80% ± 3.43%`** | `0.61% ± 0.09%` | **`100.00%`** |
 | **Baseline: Decision Tree (`max_depth=12`)** | `94.68% ± 0.03%` | `99.92% ± 0.01%` | `88.09% ± 4.43%` | `0.16% ± 0.06%` | `100.00%` |
 | **Baseline: Random Forest (`n_estimators=60`)** | `94.73% ± 0.04%` | `99.94% ± 0.01%` | `84.56% ± 0.46%` | `0.02% ± 0.02%` | `100.00%` |
 
 ### 3. Key Scientific Findings
-1. **FP-Growth vs. Apriori Equivalence**: Under identical discretized transactions and thresholds, **Apriori** and **FP-Growth** mine the exact same frequent itemsets and achieve identical Accuracy, Attack F1, and Macro-F1 — validating that Macro-F1 limits stem from data/discretization characteristics rather than FP-Growth vs. Apriori search strategy.
+1. **Spark MLlib vs. Python MLxtend FP-Growth**: On single-node `134K`-row training splits, in-memory **Python MLxtend FP-Growth** completes in `~9–11s` (zero JVM startup/serialization overhead), while **Spark MLlib FP-Growth** takes `~22–52s` locally but provides distributed horizontal scalability for multi-million-row Parquet clusters where in-memory Python runs out of RAM.
 2. **High Per-Class Accuracy on Distinct Network Attacks**: Semantic-Port Class-Balanced rules achieve **`91.0%–97.6%` F1-Score** across 8 distinct classes (`DDoS_HOIC 97.6%`, `Bot 96.3%`, `Benign 95.5%`, `DoS_HULK 95.4%`, `Brute_Force_SSH 94.7%`, `DDoS_LOIC_HTTP 92.0%`, `DoS_Slowloris 91.5%`, `DoS_Golden_Eye 91.0%`) and detect rare `Infiltration` (`66.7%` F1).
 3. **Why Macro-F1 Plateaus Around 58.6% on 14 Classes**:
    - **Known CSE-CIC-IDS2018 Artifact (`DoS_SlowHTTP` vs `Brute_Force_FTP`)**: In the original dataset, both captures contain identical TCP Port-21 2-packet SYN→RST flows (`duration ≈ 2μs`, `fwd_init_win_bytes = 26883`, `handshake_state = 1`). High-confidence rule mining (`min_confidence ≥ 0.60`) honestly marks these 50/50 ambiguous flows as `Uncovered` instead of guessing.
@@ -144,7 +140,7 @@ Sourced directly from HuggingFace [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://hugg
 | `POST` | `/api/datasets/profile-local` | Re-profile local Parquet dataset with PySpark |
 | `GET` | `/api/knowledge/glossary` | Bilingual threat label (14 classes) & network feature (15 attributes) glossary enriched with live PostgreSQL stats |
 | `GET` | `/api/mining/presets` | Retrieve Conservative / Balanced / Exploratory presets |
-| `POST` | `/api/mining/run` | Execute leakage-free split, discretization, and FP-Growth / Apriori mining |
+| `POST` | `/api/mining/run` | Execute leakage-free split, discretization, and FP-Growth mining |
 | `GET` | `/api/mining/{model_id}/rules` | AJAX search, filter, sort (Lift / Confidence / Support / Items), and paginate rules |
 | `GET` | `/api/mining/{model_id}/compare-attacks` | Compare rule count, Lift, Confidence, and top features across attack groups |
 | `GET` | `/api/mining/{model_id}/export` | Export model rules as `csv`, `json`, or `pdf` |
@@ -170,13 +166,13 @@ ThreatMiner/
 │   │   ├── models/             # PostgreSQL ORM entities (8 tables)
 │   │   ├── repositories/       # Data access repositories
 │   │   ├── schemas/            # Pydantic request/response contracts
-│   │   └── services/           # PySpark manager, downloader, profiler, discretizer, FP-Growth/Apriori,
+│   │   └── services/           # PySpark manager, downloader, profiler, discretizer, FP-Growth,
 │   │                           # class-balanced miner, CBA pruner, CMAR rule matcher, hybrid fallback,
 │   │                           # baselines, K-Fold CV, CSV detection, PDF export
 │   ├── scripts/
 │   │   ├── download_dataset.py                  # Downloads & profiles BCCC-CSE-CIC-IDS2018 via HF Parquet API
 │   │   ├── seed_initial_models.py               # Seeds real Spark MLlib FP-Growth models, evaluations & CSV test
-│   │   ├── run_apriori_and_kfold_experiments.py # Runs Apriori, Class-Balanced & Stratified 5-Fold CV benchmarks
+│   │   ├── run_fpgrowth_kfold_experiments.py    # Runs Class-Balanced FP-Growth & Stratified 5-Fold CV benchmarks
 │   │   ├── run_advanced_rule_benchmarks.py      # Runs Package 1 (CBA+CMAR) & Package 2 (Hybrid SOC) benchmarks
 │   │   └── generate_and_test_stealth_csvs.py    # Generates & audits 4 hard-to-detect stealth CSV stress tests
 │   ├── requirements.txt
@@ -236,8 +232,8 @@ backend\.venv\Scripts\python.exe backend\scripts\download_dataset.py
 # Train initial Spark MLlib FP-Growth models, 70/30 evaluations, and sample CSV detection
 backend\.venv\Scripts\python.exe backend\scripts\seed_initial_models.py
 
-# (Optional) Run Apriori, Class-Balanced & Stratified 5-Fold Cross-Validation benchmarks
-backend\.venv\Scripts\python.exe backend\scripts\run_apriori_and_kfold_experiments.py
+# (Optional) Run Class-Balanced FP-Growth & Stratified 5-Fold Cross-Validation benchmarks
+backend\.venv\Scripts\python.exe backend\scripts\run_fpgrowth_kfold_experiments.py
 ```
 
 ### 4. Launch Backend & Dashboard

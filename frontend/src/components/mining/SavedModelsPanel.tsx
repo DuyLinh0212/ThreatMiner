@@ -81,9 +81,7 @@ export function SavedModelsPanel({
                   <span>
                     {m.algorithm === "spark_fpgrowth"
                       ? "Spark FP-Growth"
-                      : m.algorithm === "mlxtend_apriori"
-                        ? "MLxtend Apriori"
-                        : "MLxtend FP-Growth"}{" "}
+                      : "MLxtend FP-Growth"}{" "}
                     ·{" "}
                     {m.discretization_method === "supervised_tree"
                       ? "Supervised Tree"

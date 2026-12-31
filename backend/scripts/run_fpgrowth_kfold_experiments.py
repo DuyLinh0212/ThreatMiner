@@ -24,7 +24,7 @@ from app.services.kfold_validation_service import (
 )
 
 
-def run_apriori_and_kfold_benchmark() -> None:
+def run_fpgrowth_and_kfold_benchmark() -> None:
     initialize_database_tables()
     session = SessionLocal()
     try:
@@ -39,27 +39,20 @@ def run_apriori_and_kfold_benchmark() -> None:
 
         experiments = [
             (
-                "Apriori (Python) — Toàn cục (Đối chứng FP-Growth)",
-                AlgorithmType.MLXTEND_APRIORI,
-                False,
-                0.015,
-                0.65,
-                1.2,
-                4,
-            ),
-            (
-                "Apriori (Python) — Cân bằng lớp hiếm (3 khoảng)",
-                AlgorithmType.MLXTEND_APRIORI,
+                "FP-Growth (Python) — Cân bằng lớp hiếm (3 khoảng)",
+                AlgorithmType.MLXTEND_FPGROWTH,
                 True,
+                3,
                 0.015,
                 0.60,
                 1.2,
                 4,
             ),
             (
-                "FP-Growth (Python) — Cân bằng lớp hiếm (3 khoảng)",
+                "FP-Growth (Python) — Tách Port dịch vụ (4 khoảng)",
                 AlgorithmType.MLXTEND_FPGROWTH,
                 True,
+                4,
                 0.015,
                 0.60,
                 1.2,
@@ -68,13 +61,13 @@ def run_apriori_and_kfold_benchmark() -> None:
         ]
 
         created_by_name = {m.name: m for m in list_mining_models(session)}
-        for name, algo, balanced, supp, conf, lift, max_len in experiments:
+        for name, algo, balanced, bins, supp, conf, lift, max_len in experiments:
             if name in existing_names:
                 print(f"[Experiment] '{name}' already exists, skipping mining.", flush=True)
                 continue
 
             print(
-                f"[Experiment] Mining '{name}' ({algo.value}, class_balanced={balanced})...",
+                f"[Experiment] Mining '{name}' ({algo.value}, class_balanced={balanced}, bins={bins})...",
                 flush=True,
             )
             req = RunMiningRequest(
@@ -84,7 +77,7 @@ def run_apriori_and_kfold_benchmark() -> None:
                 preset=MiningPreset.BALANCED,
                 selected_features=chosen_features,
                 discretization_method=DiscretizationMethod.QUANTILE,
-                bin_count=3,
+                bin_count=bins,
                 train_ratio=0.7,
                 random_seed=42,
                 min_support=supp,
@@ -118,8 +111,8 @@ def run_apriori_and_kfold_benchmark() -> None:
         existing_kf_models = {k.mining_model_id for k in list_kfold_validation_records(session)}
         for target_name in [
             "FP-Growth (Spark) — Cân bằng (Mặc định)",
-            "Apriori (Python) — Cân bằng lớp hiếm (3 khoảng)",
             "FP-Growth (Python) — Cân bằng lớp hiếm (3 khoảng)",
+            "FP-Growth (Python) — Tách Port dịch vụ (4 khoảng)",
         ]:
             model = created_by_name.get(target_name)
             if not model or model.id in existing_kf_models:
@@ -144,4 +137,4 @@ def run_apriori_and_kfold_benchmark() -> None:
 
 
 if __name__ == "__main__":
-    run_apriori_and_kfold_benchmark()
+    run_fpgrowth_and_kfold_benchmark()

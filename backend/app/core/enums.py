@@ -4,7 +4,6 @@ from enum import Enum
 class AlgorithmType(str, Enum):
     SPARK_FPGROWTH = "spark_fpgrowth"
     MLXTEND_FPGROWTH = "mlxtend_fpgrowth"
-    MLXTEND_APRIORI = "mlxtend_apriori"
 
 
 class DiscretizationMethod(str, Enum):

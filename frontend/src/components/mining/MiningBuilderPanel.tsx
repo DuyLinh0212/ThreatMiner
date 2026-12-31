@@ -29,11 +29,7 @@ function buildSuggestedModelName(
   locale: "vi" | "en"
 ): string {
   const algoLabel =
-    algorithm === AlgorithmType.SPARK_FPGROWTH
-      ? "FP-Growth (Spark)"
-      : algorithm === AlgorithmType.MLXTEND_APRIORI
-        ? "Apriori (Python)"
-        : "FP-Growth (Python)";
+    algorithm === AlgorithmType.SPARK_FPGROWTH ? "FP-Growth (Spark)" : "FP-Growth (Python)";
 
   if (twoStage) {
     return locale === "vi"
@@ -317,7 +313,6 @@ export function MiningBuilderPanel({
             >
               <option value={AlgorithmType.SPARK_FPGROWTH}>{t.mining.algoSpark}</option>
               <option value={AlgorithmType.MLXTEND_FPGROWTH}>{t.mining.algoMlxtend}</option>
-              <option value={AlgorithmType.MLXTEND_APRIORI}>{t.mining.algoApriori}</option>
             </select>
           </div>
         </div>
