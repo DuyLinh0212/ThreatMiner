@@ -132,7 +132,7 @@ export function DownloadFileIcon({ className = "w-4 h-4" }: IconProps) {
   );
 }
 
-export function PlaySparkIcon({ className = "w-4 h-4" }: IconProps) {
+export function PlayActionIcon({ className = "w-4 h-4" }: IconProps) {
   return (
     <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
       <path d="M6 4.2L15.8 10L6 15.8V4.2Z" fill="currentColor" />

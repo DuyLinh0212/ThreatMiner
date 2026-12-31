@@ -68,3 +68,9 @@ All completed tasks are logged chronologically below.
 - Purged all 3 Apriori models (`#4`, `#5`, `#8`), `2,702` associated rules, `3` evaluations, `1` K-Fold validation run, `3` mining jobs, and corresponding parquet split files from PostgreSQL and local storage.
 - Removed `AlgorithmType.MLXTEND_APRIORI` and all Apriori code paths from backend (`enums.py`, `fpgrowth_mining_service.py`, `class_balanced_miner.py`, `routes_reports.py`) and frontend (`threatminer.ts`, `i18n.ts`, `MiningBuilderPanel.tsx`, `SavedModelsPanel.tsx`).
 - Replaced `backend/scripts/run_apriori_and_kfold_experiments.py` with `backend/scripts/run_fpgrowth_kfold_experiments.py` and updated `README.md` and `.agents/SYSTEM_FEATURES.md` so the platform focuses strictly on Spark MLlib FP-Growth and Python MLxtend FP-Growth.
+
+## [2026-12-31] Task 14 — Complete Removal of PySpark Engine, Models & JVM Dependency
+- Purged all 3 Spark models (`#1`, `#2`, `#3`), `1,685` rules, `3` evaluations, `1` K-Fold run, `1` upload job (`1,200` detection rows), `3` mining jobs, and split parquet folders from PostgreSQL and local storage.
+- Deleted `backend/app/services/spark_session_manager.py`, removed `pyspark` from `backend/requirements.txt`, removed `JAVA_HOME` / `SPARK_*` from `config.py` and `.env.example`, and migrated `dataset_profiler_service.py` to pure Polars (`profile_parquet_dataset_with_polars`).
+- Removed `AlgorithmType.SPARK_FPGROWTH` and all Spark branches from backend (`enums.py`, `fpgrowth_mining_service.py`, `kfold_validation_service.py`, `mining_schemas.py`, `routes_reports.py`, scripts) and frontend (`threatminer.ts`, `DashboardShell.tsx`, `MiningBuilderPanel.tsx`, `SavedModelsPanel.tsx`, `i18n.ts`, `layout.tsx`, renamed `PlaySparkIcon` to `PlayActionIcon`).
+- Updated `README.md` and `.agents/SYSTEM_FEATURES.md` to reflect the pure high-speed Polars + MLxtend FP-Growth + Scikit-learn stack.

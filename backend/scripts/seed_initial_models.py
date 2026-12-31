@@ -20,7 +20,6 @@ from app.schemas.mining_schemas import RunMiningRequest
 from app.services.csv_detection_service import detect_threats_in_uploaded_csv
 from app.services.evaluation_service import evaluate_mining_model_on_test_split
 from app.services.fpgrowth_mining_service import execute_mining_pipeline_for_dataset
-from app.services.spark_session_manager import stop_active_spark_session
 
 
 def seed_real_models_and_evaluations() -> None:
@@ -42,9 +41,9 @@ def seed_real_models_and_evaluations() -> None:
 
         preset_runs = [
             (
-                "FP-Growth (Spark) — Cân bằng (Mặc định)",
+                "FP-Growth (Python) — Cân bằng (Mặc định)",
                 MiningPreset.BALANCED,
-                AlgorithmType.SPARK_FPGROWTH,
+                AlgorithmType.MLXTEND_FPGROWTH,
                 DiscretizationMethod.QUANTILE,
                 0.015,
                 0.65,
@@ -52,9 +51,9 @@ def seed_real_models_and_evaluations() -> None:
                 4,
             ),
             (
-                "FP-Growth (Spark) — Chặt chẽ (Ít luật phổ biến)",
+                "FP-Growth (Python) — Chặt chẽ (Ít luật phổ biến)",
                 MiningPreset.CONSERVATIVE,
-                AlgorithmType.SPARK_FPGROWTH,
+                AlgorithmType.MLXTEND_FPGROWTH,
                 DiscretizationMethod.QUANTILE,
                 0.03,
                 0.80,
@@ -62,9 +61,9 @@ def seed_real_models_and_evaluations() -> None:
                 3,
             ),
             (
-                "FP-Growth (Spark) — Mở rộng (Chia đều Equal Width)",
+                "FP-Growth (Python) — Mở rộng (Chia đều Equal Width)",
                 MiningPreset.EXPLORATORY,
-                AlgorithmType.SPARK_FPGROWTH,
+                AlgorithmType.MLXTEND_FPGROWTH,
                 DiscretizationMethod.EQUAL_WIDTH,
                 0.008,
                 0.55,
@@ -141,7 +140,6 @@ def seed_real_models_and_evaluations() -> None:
         )
     finally:
         session.close()
-        stop_active_spark_session()
 
 
 if __name__ == "__main__":

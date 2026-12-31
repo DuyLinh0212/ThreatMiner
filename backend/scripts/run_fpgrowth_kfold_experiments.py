@@ -110,7 +110,6 @@ def run_fpgrowth_and_kfold_benchmark() -> None:
 
         existing_kf_models = {k.mining_model_id for k in list_kfold_validation_records(session)}
         for target_name in [
-            "FP-Growth (Spark) — Cân bằng (Mặc định)",
             "FP-Growth (Python) — Cân bằng lớp hiếm (3 khoảng)",
             "FP-Growth (Python) — Tách Port dịch vụ (4 khoảng)",
         ]:

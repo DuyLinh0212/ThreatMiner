@@ -31,7 +31,7 @@ import {
   DatasetNavIcon,
   LayersStackIcon,
   MiningNavIcon,
-  PlaySparkIcon,
+  PlayActionIcon,
   UploadCloudIcon,
 } from "@/components/icons/ThreatIcons";
 
@@ -122,7 +122,7 @@ export default function OverviewPage() {
 
         <div className="flex items-center gap-2.5">
           <Link href="/mining" className="tm-btn-primary px-3.5 py-2 text-xs inline-flex items-center gap-2">
-            <PlaySparkIcon className="w-3.5 h-3.5" />
+            <PlayActionIcon className="w-3.5 h-3.5" />
             <span>{t.overview.runNewMining}</span>
           </Link>
           <Link href="/detection" className="tm-btn-secondary px-3.5 py-2 text-xs inline-flex items-center gap-2">

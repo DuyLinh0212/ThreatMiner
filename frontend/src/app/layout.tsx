@@ -21,7 +21,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "ThreatMiner — Cybersecurity Pattern Mining",
   description:
-    "Association Rule Mining and Network Anomaly Detection platform powered by PySpark MLlib FP-Growth, FastAPI, and PostgreSQL.",
+    "Association Rule Mining and Network Anomaly Detection platform powered by Polars, MLxtend FP-Growth, FastAPI, and PostgreSQL.",
 };
 
 export default function RootLayout({

@@ -12,7 +12,7 @@ import {
 } from "@/types/threatminer";
 import { runFpgrowthMiningJob } from "@/lib/apiClient";
 import { formatReadableFeatureName } from "@/lib/formatters";
-import { PlaySparkIcon, VerifiedCheckIcon } from "@/components/icons/ThreatIcons";
+import { PlayActionIcon, VerifiedCheckIcon } from "@/components/icons/ThreatIcons";
 
 interface MiningBuilderPanelProps {
   datasetStats: DatasetStatsResponse | null;
@@ -21,15 +21,13 @@ interface MiningBuilderPanelProps {
 }
 
 function buildSuggestedModelName(
-  algorithm: AlgorithmType,
   preset: MiningPreset,
   classBalanced: boolean,
   enableCba: boolean,
   twoStage: boolean,
   locale: "vi" | "en"
 ): string {
-  const algoLabel =
-    algorithm === AlgorithmType.SPARK_FPGROWTH ? "FP-Growth (Spark)" : "FP-Growth (Python)";
+  const algoLabel = "FP-Growth (Python)";
 
   if (twoStage) {
     return locale === "vi"
@@ -67,10 +65,10 @@ export function MiningBuilderPanel({
   );
   const [binCount, setBinCount] = useState<number>(3);
   const [trainRatio, setTrainRatio] = useState<number>(0.7);
-  const [algorithm, setAlgorithm] = useState<AlgorithmType>(AlgorithmType.SPARK_FPGROWTH);
+  const [algorithm, setAlgorithm] = useState<AlgorithmType>(AlgorithmType.MLXTEND_FPGROWTH);
   const [preset, setPreset] = useState<MiningPreset>(MiningPreset.BALANCED);
   const [customNameEdited, setCustomNameEdited] = useState<boolean>(false);
-  const [modelName, setModelName] = useState<string>("FP-Growth (Spark) — Cân bằng");
+  const [modelName, setModelName] = useState<string>("FP-Growth (Python) — Cân bằng");
   const [minSupport, setMinSupport] = useState<number>(0.015);
   const [minConfidence, setMinConfidence] = useState<number>(0.65);
   const [minLift, setMinLift] = useState<number>(1.2);
@@ -86,7 +84,6 @@ export function MiningBuilderPanel({
     if (!customNameEdited) {
       setModelName(
         buildSuggestedModelName(
-          algorithm,
           preset,
           classBalanced,
           enableCbaPruning,
@@ -95,7 +92,7 @@ export function MiningBuilderPanel({
         )
       );
     }
-  }, [algorithm, preset, classBalanced, enableCbaPruning, hierarchicalTwoStage, locale, customNameEdited]);
+  }, [preset, classBalanced, enableCbaPruning, hierarchicalTwoStage, locale, customNameEdited]);
 
   useEffect(() => {
     if (datasetStats && selectedFeatures.length === 0) {
@@ -311,7 +308,6 @@ export function MiningBuilderPanel({
               onChange={(e) => setAlgorithm(e.target.value as AlgorithmType)}
               className="tm-input w-full px-3 py-2 text-xs"
             >
-              <option value={AlgorithmType.SPARK_FPGROWTH}>{t.mining.algoSpark}</option>
               <option value={AlgorithmType.MLXTEND_FPGROWTH}>{t.mining.algoMlxtend}</option>
             </select>
           </div>
@@ -445,7 +441,7 @@ export function MiningBuilderPanel({
           disabled={submitting || selectedFeatures.length < 2 || !datasetStats}
           className="tm-btn-primary w-full py-2.5 px-4 text-xs inline-flex items-center justify-center gap-2 cursor-pointer"
         >
-          <PlaySparkIcon className="w-4 h-4" />
+          <PlayActionIcon className="w-4 h-4" />
           <span>{submitting ? t.mining.runningMining : t.mining.runMiningBtn}</span>
         </button>
       </div>

@@ -109,11 +109,7 @@ def run_stratified_kfold_validation_for_model(
     selected_features = list(model.selected_features)
     method = DiscretizationMethod(model.discretization_method)
     algorithm = AlgorithmType(model.algorithm)
-    fold_algo = (
-        AlgorithmType.MLXTEND_FPGROWTH
-        if algorithm == AlgorithmType.SPARK_FPGROWTH
-        else algorithm
-    )
+    fold_algo = algorithm
 
     fold_metrics: list[dict] = []
     for fold_num, (train_idx, val_idx) in enumerate(folds, start=1):

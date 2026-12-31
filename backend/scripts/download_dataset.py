@@ -8,8 +8,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from app.core.database import SessionLocal, initialize_database_tables
 from app.services.dataset_downloader_service import build_local_ids2018_parquet
-from app.services.dataset_profiler_service import profile_parquet_dataset_with_spark
-from app.services.spark_session_manager import stop_active_spark_session
+from app.services.dataset_profiler_service import profile_parquet_dataset_with_polars
 
 
 def run_download_and_profile_cli() -> None:
@@ -43,7 +42,7 @@ def run_download_and_profile_cli() -> None:
 
     session = SessionLocal()
     try:
-        record = profile_parquet_dataset_with_spark(
+        record = profile_parquet_dataset_with_polars(
             session=session,
             parquet_path=parquet_path,
             raw_shard_count=shard_count,
@@ -56,7 +55,6 @@ def run_download_and_profile_cli() -> None:
         )
     finally:
         session.close()
-        stop_active_spark_session()
 
 
 if __name__ == "__main__":

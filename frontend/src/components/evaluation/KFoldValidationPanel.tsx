@@ -23,7 +23,7 @@ import {
   KFoldValidationItem,
   MiningModelSummary,
 } from "@/types/threatminer";
-import { PlaySparkIcon, VerifiedCheckIcon } from "@/components/icons/ThreatIcons";
+import { PlayActionIcon, VerifiedCheckIcon } from "@/components/icons/ThreatIcons";
 
 export function KFoldValidationPanel({
   models,
@@ -121,7 +121,7 @@ export function KFoldValidationPanel({
             onClick={() => void handleRunKFold()}
             className="tm-btn-primary px-3.5 py-1.5 text-xs inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
           >
-            <PlaySparkIcon className="w-3.5 h-3.5 shrink-0" />
+            <PlayActionIcon className="w-3.5 h-3.5 shrink-0" />
             <span>{running ? t.evaluation.runningKfold : t.evaluation.runKfoldBtn}</span>
           </button>
         </div>

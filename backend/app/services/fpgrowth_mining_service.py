@@ -6,8 +6,6 @@ import polars as pl
 from mlxtend.frequent_patterns import association_rules as mlxtend_association_rules
 from mlxtend.frequent_patterns import fpgrowth as mlxtend_fpgrowth
 from mlxtend.preprocessing import TransactionEncoder
-from pyspark.ml.fpm import FPGrowth as SparkFPGrowth
-from pyspark.sql.types import ArrayType, StringType, StructField, StructType
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -30,7 +28,6 @@ from app.services.discretizer_service import (
     fit_discretization_thresholds_on_train,
     transform_dataframe_with_saved_thresholds,
 )
-from app.services.spark_session_manager import get_or_create_spark_session
 
 
 def perform_stratified_train_test_split(
@@ -80,78 +77,6 @@ def _compute_conviction(consequent_support: float, confidence: float) -> float:
     if confidence >= 0.9999:
         return 99.99
     return round(min((1.0 - consequent_support) / max(1.0 - confidence, 1e-6), 99.99), 4)
-
-
-def _mine_rules_with_spark_fpgrowth(
-    transactions: list[list[str]],
-    item_encoding_map: dict[str, dict],
-    min_support: float,
-    min_confidence: float,
-    min_lift: float,
-    max_rule_length: int,
-    include_benign_rules: bool,
-) -> list[dict]:
-    spark = get_or_create_spark_session()
-    total_tx = max(len(transactions), 1)
-    schema = StructType([StructField("items", ArrayType(StringType()), False)])
-
-    spark_tx_df = spark.createDataFrame([(tx,) for tx in transactions], schema=schema)
-    fp = SparkFPGrowth(
-        itemsCol="items",
-        minSupport=min_support,
-        minConfidence=min_confidence,
-    )
-    fp_model = fp.fit(spark_tx_df)
-
-    label_support_map: dict[str, float] = {}
-    for row in fp_model.freqItemsets.collect():
-        items = row["items"]
-        if len(items) == 1 and str(items[0]).startswith("Label_"):
-            label_support_map[str(items[0])] = float(row["freq"]) / total_tx
-
-    extracted: list[dict] = []
-    for row in fp_model.associationRules.collect():
-        consequent = list(row["consequent"])
-        antecedent = sorted(list(row["antecedent"]))
-        if len(consequent) != 1 or not str(consequent[0]).startswith("Label_"):
-            continue
-        if any(str(item).startswith("Label_") for item in antecedent):
-            continue
-        if len(antecedent) + 1 > max_rule_length:
-            continue
-
-        consequent_item = str(consequent[0])
-        consequent_label = consequent_item.removeprefix("Label_")
-        if not include_benign_rules and is_benign_label(consequent_label):
-            continue
-
-        lift = float(row["lift"])
-        if lift < min_lift:
-            continue
-
-        support = float(row["support"])
-        confidence = float(row["confidence"])
-        cons_supp = label_support_map.get(consequent_item, min(support / max(confidence, 1e-6), 1.0))
-
-        extracted.append(
-            {
-                "antecedents": antecedent,
-                "antecedent_features": _extract_feature_names_from_items(
-                    antecedent, item_encoding_map
-                ),
-                "consequent_item": consequent_item,
-                "consequent_label": consequent_label,
-                "is_attack_rule": not is_benign_label(consequent_label),
-                "item_count": len(antecedent) + 1,
-                "support": round(support, 5),
-                "confidence": round(confidence, 5),
-                "lift": round(lift, 4),
-                "conviction": _compute_conviction(cons_supp, confidence),
-                "match_count": int(round(support * total_tx)),
-            }
-        )
-
-    return _assign_rule_codes_and_cap(extracted)
 
 
 def _mine_rules_with_mlxtend_engine(
@@ -271,18 +196,8 @@ def mine_rules_with_algorithm(
             max_rule_length=max_rule_length,
             include_benign_rules=include_benign_rules,
         )
-    elif algorithm == AlgorithmType.MLXTEND_FPGROWTH:
-        mined = _mine_rules_with_mlxtend_engine(
-            transactions=transactions,
-            item_encoding_map=item_encoding_map,
-            min_support=min_support,
-            min_confidence=min_confidence,
-            min_lift=min_lift,
-            max_rule_length=max_rule_length,
-            include_benign_rules=include_benign_rules,
-        )
     else:
-        mined = _mine_rules_with_spark_fpgrowth(
+        mined = _mine_rules_with_mlxtend_engine(
             transactions=transactions,
             item_encoding_map=item_encoding_map,
             min_support=min_support,

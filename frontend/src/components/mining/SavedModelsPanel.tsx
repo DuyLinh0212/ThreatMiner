@@ -79,10 +79,7 @@ export function SavedModelsPanel({
                 </td>
                 <td className="py-3 pr-3 text-slate-300 whitespace-nowrap">
                   <span>
-                    {m.algorithm === "spark_fpgrowth"
-                      ? "Spark FP-Growth"
-                      : "MLxtend FP-Growth"}{" "}
-                    ·{" "}
+                    MLxtend FP-Growth ·{" "}
                     {m.discretization_method === "supervised_tree"
                       ? "Supervised Tree"
                       : m.discretization_method === "quantile"

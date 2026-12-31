@@ -24,7 +24,7 @@ class MiningPresetConfig(BaseModel):
 class RunMiningRequest(BaseModel):
     dataset_id: int
     model_name: str = Field(min_length=2, max_length=180)
-    algorithm: AlgorithmType = AlgorithmType.SPARK_FPGROWTH
+    algorithm: AlgorithmType = AlgorithmType.MLXTEND_FPGROWTH
     preset: MiningPreset = MiningPreset.BALANCED
     selected_features: list[str] = Field(min_length=2, max_length=20)
     discretization_method: DiscretizationMethod = DiscretizationMethod.QUANTILE

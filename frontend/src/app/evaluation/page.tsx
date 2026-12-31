@@ -37,7 +37,7 @@ import { KFoldValidationPanel } from "@/components/evaluation/KFoldValidationPan
 import {
   DownloadFileIcon,
   EvaluationNavIcon,
-  PlaySparkIcon,
+  PlayActionIcon,
 } from "@/components/icons/ThreatIcons";
 
 export default function EvaluationPage() {
@@ -235,7 +235,7 @@ export default function EvaluationPage() {
               onClick={() => void handleRunEvaluation()}
               className="tm-btn-primary px-4 py-2 text-xs inline-flex items-center gap-2 whitespace-nowrap cursor-pointer"
             >
-              <PlaySparkIcon className="w-3.5 h-3.5 shrink-0" />
+              <PlayActionIcon className="w-3.5 h-3.5 shrink-0" />
               <span>{running ? t.evaluation.runningEval : t.evaluation.runEvalBtn}</span>
             </button>
 

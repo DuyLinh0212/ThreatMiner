@@ -29,11 +29,6 @@ class AppSettings(BaseSettings):
         "https://huggingface.co/api/datasets/init5iv3/BCCC-CSE-CIC-IDS2018/parquet/default/train"
     )
 
-    java_home: str = ""
-    spark_driver_memory: str = "4g"
-    spark_shuffle_partitions: int = 8
-    spark_app_name: str = "ThreatMiner-PySpark"
-
     def resolve_storage_path(self, relative_or_absolute: str) -> Path:
         candidate = Path(relative_or_absolute)
         if candidate.is_absolute():

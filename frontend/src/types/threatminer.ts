@@ -1,5 +1,4 @@
 export enum AlgorithmType {
-  SPARK_FPGROWTH = "spark_fpgrowth",
   MLXTEND_FPGROWTH = "mlxtend_fpgrowth",
 }
 

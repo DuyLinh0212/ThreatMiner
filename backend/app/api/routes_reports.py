@@ -14,7 +14,6 @@ router = APIRouter(prefix="/api/reports", tags=["Reports"])
 
 
 ALGORITHM_LABELS = {
-    "spark_fpgrowth": "Spark MLlib FP-Growth",
     "mlxtend_fpgrowth": "MLxtend FP-Growth",
 }
 

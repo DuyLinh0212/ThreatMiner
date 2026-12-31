@@ -98,7 +98,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
               <span>{t.common.systemOperational}</span>
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-slate-400 tm-mono">
-              <span>PySpark MLlib</span>
+              <span>Polars · FP-Growth</span>
               <span>PostgreSQL 18</span>
             </div>
           </div>

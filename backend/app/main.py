@@ -11,7 +11,6 @@ from app.api.routes_overview import router as overview_router
 from app.api.routes_reports import router as reports_router
 from app.core.config import settings
 from app.core.database import initialize_database_tables
-from app.services.spark_session_manager import stop_active_spark_session
 
 
 @asynccontextmanager
@@ -19,7 +18,6 @@ async def manage_application_lifespan(_: FastAPI):
     settings.ensure_storage_directories()
     initialize_database_tables()
     yield
-    stop_active_spark_session()
 
 
 def create_threatminer_application() -> FastAPI:

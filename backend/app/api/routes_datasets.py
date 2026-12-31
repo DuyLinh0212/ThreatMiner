@@ -14,7 +14,7 @@ from app.schemas.dataset_schemas import (
     FeatureStatItem,
     LabelDistributionItem,
 )
-from app.services.dataset_profiler_service import profile_parquet_dataset_with_spark
+from app.services.dataset_profiler_service import profile_parquet_dataset_with_polars
 
 router = APIRouter(prefix="/api/datasets", tags=["Datasets"])
 
@@ -108,5 +108,5 @@ def reprofile_local_parquet_dataset(
             status_code=404,
             detail="Local dataset parquet not found. Run dataset download first.",
         )
-    record = profile_parquet_dataset_with_spark(session=session, parquet_path=parquet_path)
+    record = profile_parquet_dataset_with_polars(session=session, parquet_path=parquet_path)
     return _serialize_dataset_summary(record)

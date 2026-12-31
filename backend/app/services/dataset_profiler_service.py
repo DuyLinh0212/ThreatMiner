@@ -3,8 +3,6 @@ from pathlib import Path
 import math
 import numpy as np
 import polars as pl
-from pyspark.sql import DataFrame as SparkDataFrame
-from pyspark.sql import functions as F
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -18,7 +16,6 @@ from app.core.feature_catalog import (
 )
 from app.models.entities import DatasetRecord
 from app.repositories.dataset_repository import upsert_dataset_record
-from app.services.spark_session_manager import get_or_create_spark_session
 
 
 def _format_compact_number(value: float) -> str:
@@ -32,15 +29,14 @@ def _format_compact_number(value: float) -> str:
     return f"{value:.2f}"
 
 
-def _build_spark_label_distribution(spark_df: SparkDataFrame, total_rows: int) -> list[dict]:
-    rows = (
-        spark_df.groupBy("label")
-        .count()
-        .orderBy(F.desc("count"))
-        .collect()
+def _build_polars_label_distribution(df: pl.DataFrame, total_rows: int) -> list[dict]:
+    grouped = (
+        df.group_by("label")
+        .len(name="count")
+        .sort("count", descending=True)
     )
     distribution: list[dict] = []
-    for row in rows:
+    for row in grouped.iter_rows(named=True):
         label_val = str(row["label"]) if row["label"] is not None else "Unknown"
         count = int(row["count"])
         pct = round((count / total_rows) * 100.0, 2) if total_rows > 0 else 0.0
@@ -148,7 +144,7 @@ def _build_feature_histogram(df: pl.DataFrame, col_name: str, bin_count: int = 1
     }
 
 
-def profile_parquet_dataset_with_spark(
+def profile_parquet_dataset_with_polars(
     session: Session,
     parquet_path: Path,
     slug: str = "bccc-cse-cic-ids2018",
@@ -158,13 +154,10 @@ def profile_parquet_dataset_with_spark(
     if not parquet_path.exists():
         raise FileNotFoundError(f"Dataset parquet not found at {parquet_path}")
 
-    spark = get_or_create_spark_session()
-    spark_df = spark.read.parquet(str(parquet_path))
-    total_records = int(spark_df.count())
-    total_features = len(spark_df.columns)
-    label_distribution = _build_spark_label_distribution(spark_df, total_records)
-
     pl_df = pl.read_parquet(parquet_path)
+    total_records = int(pl_df.height)
+    total_features = len(pl_df.columns)
+    label_distribution = _build_polars_label_distribution(pl_df, total_records)
     feature_stats: list[dict] = []
     schema_metadata: dict[str, str] = {}
     total_missing_cells = 0
