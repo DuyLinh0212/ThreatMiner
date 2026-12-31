@@ -1,4 +1,5 @@
-# Private agent feature catalog (NEVER push to GitHub)
+# Private agent rules & feature catalog (NEVER push to GitHub)
+AGENTS.md
 .agents/SYSTEM_FEATURES.md
 
 # Environment & secrets

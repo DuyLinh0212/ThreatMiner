@@ -78,3 +78,7 @@ All completed tasks are logged chronologically below.
 ## [2026-12-31] Task 15 — README UI Screenshot Showcase & GitHub Publish
 - Captured 8 high-resolution (`1440×900`) live screenshots across all 7 ThreatMiner pages (`01-overview.png` through `08-reports-history.png`) under `docs/screenshots/`.
 - Added a structured **Dashboard Preview** showcase section to `README.md` covering Overview, Dataset Explorer, Labels & Features Glossary, Mining Builder, Association Rules Explorer, Evaluation & Confusion Matrix, CSV Detection, and Reports History.
+
+## [2026-12-31] Task 16 — Purge AGENTS.md from Git History & Gitignore
+- Rewrote repository history via `git filter-branch` and pruned `refs/original` + reflogs so `AGENTS.md` is completely erased from every commit in history.
+- Added `AGENTS.md` to `.gitignore` while keeping the local workspace file intact, and force-pushed cleaned `main` branch to GitHub.
