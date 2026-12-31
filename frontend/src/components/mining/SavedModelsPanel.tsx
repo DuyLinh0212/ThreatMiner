@@ -84,11 +84,26 @@ export function SavedModelsPanel({
                       : m.algorithm === "mlxtend_apriori"
                         ? "MLxtend Apriori"
                         : "MLxtend FP-Growth"}{" "}
-                    · {m.discretization_method === "quantile" ? "Quantile" : "Equal Width"}
+                    ·{" "}
+                    {m.discretization_method === "supervised_tree"
+                      ? "Supervised Tree"
+                      : m.discretization_method === "quantile"
+                        ? "Quantile"
+                        : "Equal Width"}
                   </span>
                   {m.class_balanced_mining ? (
-                    <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-[10px] text-sky-300 font-semibold">
+                    <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-[10px] text-sky-300 font-semibold">
                       Class-Balanced
+                    </span>
+                  ) : null}
+                  {m.enable_cba_pruning ? (
+                    <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-[10px] text-emerald-300 font-semibold">
+                      CBA Pruned
+                    </span>
+                  ) : null}
+                  {m.hierarchical_two_stage ? (
+                    <span className="ml-1.5 inline-flex items-center px-1.5 py-0.5 rounded bg-violet-500/15 border border-violet-400/35 text-[10px] text-violet-300 font-semibold">
+                      2-Stage
                     </span>
                   ) : null}
                 </td>

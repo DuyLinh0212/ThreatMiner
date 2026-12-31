@@ -57,6 +57,7 @@ async def upload_csv_for_threat_detection(
     conflict_strategy: ConflictResolutionStrategy = Form(
         default=ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT
     ),
+    enable_ml_fallback: bool = Form(default=False),
     file: UploadFile = File(...),
     session: Session = Depends(get_database_session),
 ) -> UploadDetectionSummary:
@@ -72,6 +73,7 @@ async def upload_csv_for_threat_detection(
         original_filename=filename,
         file_bytes=file_bytes,
         conflict_strategy=conflict_strategy,
+        enable_ml_fallback=enable_ml_fallback,
     )
     loaded = get_upload_job_by_id(session, record.id)
     return _serialize_upload_summary(loaded or record)

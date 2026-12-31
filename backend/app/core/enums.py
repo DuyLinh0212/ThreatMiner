@@ -10,6 +10,7 @@ class AlgorithmType(str, Enum):
 class DiscretizationMethod(str, Enum):
     QUANTILE = "quantile"
     EQUAL_WIDTH = "equal_width"
+    SUPERVISED_TREE = "supervised_tree"
 
 
 class MiningPreset(str, Enum):
@@ -36,6 +37,7 @@ class ConflictResolutionStrategy(str, Enum):
     CONFIDENCE_LIFT_SUPPORT = "confidence_lift_support"
     LIFT_CONFIDENCE_SUPPORT = "lift_confidence_support"
     SUPPORT_CONFIDENCE_LIFT = "support_confidence_lift"
+    CMAR_WEIGHTED_VOTING = "cmar_weighted_voting"
 
 
 class BaselineModelType(str, Enum):

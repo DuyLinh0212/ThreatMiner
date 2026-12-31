@@ -7,6 +7,7 @@ export enum AlgorithmType {
 export enum DiscretizationMethod {
   QUANTILE = "quantile",
   EQUAL_WIDTH = "equal_width",
+  SUPERVISED_TREE = "supervised_tree",
 }
 
 export enum MiningPreset {
@@ -26,6 +27,7 @@ export enum ConflictResolutionStrategy {
   CONFIDENCE_LIFT_SUPPORT = "confidence_lift_support",
   LIFT_CONFIDENCE_SUPPORT = "lift_confidence_support",
   SUPPORT_CONFIDENCE_LIFT = "support_confidence_lift",
+  CMAR_WEIGHTED_VOTING = "cmar_weighted_voting",
 }
 
 export enum ReportFormat {
@@ -144,6 +146,8 @@ export interface RunMiningPayload {
   max_rule_length: number;
   include_benign_rules: boolean;
   class_balanced_mining: boolean;
+  enable_cba_pruning: boolean;
+  hierarchical_two_stage: boolean;
 }
 
 export interface MiningModelSummary {
@@ -162,6 +166,8 @@ export interface MiningModelSummary {
   min_lift: number;
   max_rule_length: number;
   class_balanced_mining: boolean;
+  enable_cba_pruning: boolean;
+  hierarchical_two_stage: boolean;
   selected_features: string[];
   rule_count: number;
   attack_rule_count: number;

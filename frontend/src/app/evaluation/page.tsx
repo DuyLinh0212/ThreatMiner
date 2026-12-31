@@ -46,9 +46,10 @@ export default function EvaluationPage() {
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
   const [activeEvalId, setActiveEvalId] = useState<number | null>(null);
   const [strategy, setStrategy] = useState<ConflictResolutionStrategy>(
-    ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT
+    ConflictResolutionStrategy.CMAR_WEIGHTED_VOTING
   );
   const [includeBaselines, setIncludeBaselines] = useState<boolean>(true);
+  const [enableMlFallback, setEnableMlFallback] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const [running, setRunning] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -86,6 +87,7 @@ export default function EvaluationPage() {
         mining_model_id: selectedModelId,
         conflict_strategy: strategy,
         include_baselines: includeBaselines,
+        enable_ml_fallback: enableMlFallback,
       });
       const refreshed = await getEvaluationHistory();
       setEvaluations(refreshed);
@@ -166,6 +168,9 @@ export default function EvaluationPage() {
               onChange={(e) => setStrategy(e.target.value as ConflictResolutionStrategy)}
               className="tm-input w-full px-3 py-2 text-xs"
             >
+              <option value={ConflictResolutionStrategy.CMAR_WEIGHTED_VOTING}>
+                {t.evaluation.strategyCmar}
+              </option>
               <option value={ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT}>
                 {t.evaluation.strategyConf}
               </option>
@@ -201,15 +206,26 @@ export default function EvaluationPage() {
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-[#1A2540]">
-          <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-            <input
-              type="checkbox"
-              checked={includeBaselines}
-              onChange={(e) => setIncludeBaselines(e.target.checked)}
-              className="accent-indigo-500"
-            />
-            <span>{t.evaluation.includeBaselines}</span>
-          </label>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={includeBaselines}
+                onChange={(e) => setIncludeBaselines(e.target.checked)}
+                className="accent-indigo-500"
+              />
+              <span>{t.evaluation.includeBaselines}</span>
+            </label>
+            <label className="inline-flex items-center gap-2 text-xs text-sky-200 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={enableMlFallback}
+                onChange={(e) => setEnableMlFallback(e.target.checked)}
+                className="accent-sky-400"
+              />
+              <span>{t.evaluation.enableMlFallback}</span>
+            </label>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button
@@ -318,6 +334,22 @@ export default function EvaluationPage() {
                     </div>
                   </div>
                 </div>
+                {activeEval.verdict_breakdown.hybrid_enabled ? (
+                  <div className="grid grid-cols-2 gap-2.5 mb-3">
+                    <div className="rounded-xl bg-indigo-500/10 border border-indigo-400/30 px-3 py-2 text-xs flex items-center justify-between">
+                      <span className="text-indigo-200">{t.evaluation.hybridRuleCovered}</span>
+                      <span className="tm-mono font-bold text-indigo-300">
+                        {formatIntegerCount(Number(activeEval.verdict_breakdown.rule_covered ?? 0))}
+                      </span>
+                    </div>
+                    <div className="rounded-xl bg-sky-500/10 border border-sky-400/30 px-3 py-2 text-xs flex items-center justify-between">
+                      <span className="text-sky-200">{t.evaluation.hybridMlFallback}</span>
+                      <span className="tm-mono font-bold text-sky-300">
+                        {formatIntegerCount(Number(activeEval.verdict_breakdown.ml_fallback ?? 0))}
+                      </span>
+                    </div>
+                  </div>
+                ) : null}
               </div>
 
               <div className="h-[240px]">
@@ -523,6 +555,7 @@ export default function EvaluationPage() {
             models={models}
             selectedModelId={selectedModelId}
             strategy={strategy}
+            enableMlFallback={enableMlFallback}
           />
         </>
       )}

@@ -10,6 +10,7 @@ class RunEvaluationRequest(BaseModel):
         ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT
     )
     include_baselines: bool = True
+    enable_ml_fallback: bool = False
 
 
 class ClassMetricRow(BaseModel):
@@ -67,6 +68,7 @@ class RunKFoldRequest(BaseModel):
     conflict_strategy: ConflictResolutionStrategy = (
         ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT
     )
+    enable_ml_fallback: bool = False
 
 
 class FoldMetricItem(BaseModel):

@@ -152,6 +152,7 @@ export function runModelEvaluationOnTest(payload: {
   mining_model_id: number;
   conflict_strategy: ConflictResolutionStrategy;
   include_baselines: boolean;
+  enable_ml_fallback?: boolean;
 }): Promise<EvaluationItem> {
   return fetchJsonFromApi<EvaluationItem>("/api/evaluation/run", {
     method: "POST",
@@ -171,6 +172,7 @@ export function runStratifiedKFoldValidation(payload: {
   mining_model_id: number;
   n_splits: number;
   conflict_strategy: ConflictResolutionStrategy;
+  enable_ml_fallback?: boolean;
 }): Promise<KFoldValidationItem> {
   return fetchJsonFromApi<KFoldValidationItem>("/api/evaluation/kfold", {
     method: "POST",
@@ -190,12 +192,14 @@ export function getCsvDetectionSummaryById(uploadId: number): Promise<UploadDete
 export function uploadCsvForThreatDetection(
   file: File,
   miningModelId: number,
-  conflictStrategy: ConflictResolutionStrategy
+  conflictStrategy: ConflictResolutionStrategy,
+  enableMlFallback: boolean = false
 ): Promise<UploadDetectionSummary> {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("mining_model_id", String(miningModelId));
   formData.append("conflict_strategy", conflictStrategy);
+  formData.append("enable_ml_fallback", String(enableMlFallback));
   return fetchJsonFromApi<UploadDetectionSummary>("/api/detection/upload", {
     method: "POST",
     body: formData,

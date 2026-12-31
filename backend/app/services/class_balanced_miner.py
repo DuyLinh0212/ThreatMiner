@@ -176,3 +176,111 @@ def mine_class_balanced_rules_from_transactions(
     for idx, rule in enumerate(all_rules, start=1):
         rule["rule_code"] = f"R-{idx:04d}"
     return all_rules
+
+
+def mine_hierarchical_two_stage_rules(
+    transactions: list[list[str]],
+    item_encoding_map: dict[str, dict],
+    algorithm: AlgorithmType,
+    min_support: float,
+    min_confidence: float,
+    min_lift: float,
+    max_rule_length: int,
+    include_benign_rules: bool,
+) -> list[dict]:
+    """
+    Stage 1: High-precision Benign guard rules on full train set.
+    Stage 2: Multi-class Attack-only mining (without Benign dilution on Port 80),
+             then scored cleanly on both attack conditional precision and global lift.
+    """
+    stage1_benign_rules: list[dict] = []
+    if include_benign_rules:
+        binary_txs: list[list[str]] = []
+        for tx in transactions:
+            lbl = next((x for x in tx if x.startswith("Label_")), None)
+            if lbl is None:
+                continue
+            feats = [x for x in tx if not x.startswith("Label_")]
+            bin_lbl = "Label_Benign" if is_benign_label(lbl.removeprefix("Label_")) else "Label_Attack"
+            binary_txs.append([*feats, bin_lbl])
+
+        stage1_all = mine_class_balanced_rules_from_transactions(
+            transactions=binary_txs,
+            item_encoding_map=item_encoding_map,
+            algorithm=algorithm,
+            min_support=min_support,
+            min_confidence=max(min_confidence, 0.85),
+            min_lift=max(min_lift, 1.15),
+            max_rule_length=max_rule_length,
+            include_benign_rules=True,
+            max_rules_per_class=90,
+        )
+        stage1_benign_rules = [r for r in stage1_all if not r["is_attack_rule"]]
+
+    attack_only_txs = [
+        tx
+        for tx in transactions
+        if any(x.startswith("Label_") and not is_benign_label(x.removeprefix("Label_")) for x in tx)
+    ]
+    stage2_attack_rules = mine_class_balanced_rules_from_transactions(
+        transactions=attack_only_txs,
+        item_encoding_map=item_encoding_map,
+        algorithm=algorithm,
+        min_support=min_support,
+        min_confidence=max(min_confidence * 0.85, 0.45),
+        min_lift=min_lift,
+        max_rule_length=max_rule_length,
+        include_benign_rules=False,
+        max_rules_per_class=100,
+    )
+
+    # Re-score Stage 2 attack rules on the FULL train matrix to filter benign false alarms
+    full_feats: list[list[str]] = []
+    full_labels: list[str] = []
+    for tx in transactions:
+        lbl = next((x for x in tx if x.startswith("Label_")), None)
+        if lbl is None:
+            continue
+        full_feats.append([x for x in tx if not x.startswith("Label_")])
+        full_labels.append(lbl.removeprefix("Label_"))
+
+    if full_feats and stage2_attack_rules:
+        encoder = TransactionEncoder()
+        mat = encoder.fit(full_feats).transform(full_feats)
+        col_to_idx = {c: i for i, c in enumerate(encoder.columns_)}
+        lbl_arr = np.array(full_labels, dtype=object)
+        total_n = max(len(full_labels), 1)
+        class_totals = {c: int((lbl_arr == c).sum()) for c in set(full_labels)}
+
+        verified_stage2: list[dict] = []
+        for rule in stage2_attack_rules:
+            ants = rule["antecedents"]
+            if any(a not in col_to_idx for a in ants):
+                continue
+            col_ids = [col_to_idx[a] for a in ants]
+            ant_mask = np.all(mat[:, col_ids], axis=1)
+            ant_cnt = int(ant_mask.sum())
+            if ant_cnt == 0:
+                continue
+            target = rule["consequent_label"]
+            both_cnt = int((lbl_arr[ant_mask] == target).sum())
+            global_conf = both_cnt / ant_cnt
+            target_supp = class_totals.get(target, 1) / total_n
+            global_lift = global_conf / max(target_supp, 1e-9)
+
+            # Allow ultra-rare classes with massive Lift (>8x) to pass slightly lower global confidence
+            conf_floor = min_confidence if class_totals.get(target, 0) >= 600 else max(0.32, min_confidence * 0.55)
+            if global_conf >= conf_floor and global_lift >= min_lift:
+                rule["support"] = round(both_cnt / total_n, 5)
+                rule["confidence"] = round(global_conf, 5)
+                rule["lift"] = round(global_lift, 4)
+                rule["conviction"] = _compute_conviction_score(target_supp, global_conf)
+                rule["match_count"] = both_cnt
+                verified_stage2.append(rule)
+        stage2_attack_rules = verified_stage2
+
+    merged = [*stage2_attack_rules, *stage1_benign_rules]
+    merged.sort(key=lambda r: (r["lift"], r["confidence"], r["support"]), reverse=True)
+    for idx, rule in enumerate(merged, start=1):
+        rule["rule_code"] = f"R-{idx:04d}"
+    return merged

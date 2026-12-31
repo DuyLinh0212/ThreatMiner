@@ -37,6 +37,8 @@ class RunMiningRequest(BaseModel):
     max_rule_length: int = Field(default=4, ge=2, le=6)
     include_benign_rules: bool = True
     class_balanced_mining: bool = False
+    enable_cba_pruning: bool = False
+    hierarchical_two_stage: bool = False
 
 
 class MiningJobResponse(BaseModel):
@@ -72,6 +74,8 @@ class MiningModelSummary(BaseModel):
     min_lift: float
     max_rule_length: int
     class_balanced_mining: bool = False
+    enable_cba_pruning: bool = False
+    hierarchical_two_stage: bool = False
     selected_features: list[str]
     rule_count: int
     attack_rule_count: int

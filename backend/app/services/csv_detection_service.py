@@ -18,6 +18,10 @@ from app.repositories.detection_repository import (
 )
 from app.repositories.mining_repository import get_all_rules_for_model
 from app.services.discretizer_service import transform_dataframe_with_saved_thresholds
+from app.services.hybrid_fallback_service import (
+    apply_hybrid_ml_fallback_to_uncovered,
+    load_or_train_hybrid_fallback,
+)
 from app.services.rule_matcher_service import match_transactions_batch_against_rules
 
 
@@ -245,6 +249,7 @@ def detect_threats_in_uploaded_csv(
     original_filename: str,
     file_bytes: bytes,
     conflict_strategy: ConflictResolutionStrategy,
+    enable_ml_fallback: bool = False,
 ) -> UploadJobRecord:
     settings.ensure_storage_directories()
     started = time.perf_counter()
@@ -274,8 +279,9 @@ def detect_threats_in_uploaded_csv(
             },
         )
 
+    pl_df = pl.from_pandas(pdf)
     transactions = transform_dataframe_with_saved_thresholds(
-        df=pl.from_pandas(pdf),
+        df=pl_df,
         thresholds=model.discretization_thresholds,
         include_label=False,
     )
@@ -284,6 +290,24 @@ def detect_threats_in_uploaded_csv(
         rules=get_all_rules_for_model(session, model.id),
         strategy=conflict_strategy,
     )
+    train_path = Path(model.train_split_path)
+    if enable_ml_fallback and train_path.exists():
+        fallback_pipe, fallback_feats = load_or_train_hybrid_fallback(
+            train_split_path=train_path,
+            selected_features=list(model.selected_features),
+            random_seed=model.random_seed,
+        )
+        matches, triggered_summary, ml_fb_count = apply_hybrid_ml_fallback_to_uncovered(
+            eval_df=pl_df,
+            matches=matches,
+            triggered_summary=triggered_summary,
+            pipeline=fallback_pipe,
+            valid_features=fallback_feats,
+        )
+        if ml_fb_count > 0:
+            validation_report["warnings"].append(
+                f"Hybrid SOC ML Fallback (Random Forest) classified {ml_fb_count} uncovered flow(s) without an exact association rule match."
+            )
     has_label = bool(validation_report["has_label_column"])
     actual_labels: list[str | None] = (
         [str(v) if pd.notna(v) else None for v in pdf["label"].tolist()]

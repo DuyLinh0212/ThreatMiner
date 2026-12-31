@@ -76,6 +76,8 @@ def _serialize_model_summary(model: MiningModelRecord) -> MiningModelSummary:
         min_lift=model.min_lift,
         max_rule_length=model.max_rule_length,
         class_balanced_mining=bool(getattr(model, "class_balanced_mining", False)),
+        enable_cba_pruning=bool(getattr(model, "enable_cba_pruning", False)),
+        hierarchical_two_stage=bool(getattr(model, "hierarchical_two_stage", False)),
         selected_features=list(model.selected_features),
         rule_count=model.rule_count,
         attack_rule_count=model.attack_rule_count,

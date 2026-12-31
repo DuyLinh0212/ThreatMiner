@@ -83,6 +83,7 @@ def run_model_evaluation_on_test(
         model=model,
         conflict_strategy=request.conflict_strategy,
         include_baselines=request.include_baselines,
+        enable_ml_fallback=request.enable_ml_fallback,
     )
     loaded = get_evaluation_by_id(session, record.id)
     return _serialize_evaluation_record(loaded or record)
@@ -148,6 +149,7 @@ def run_stratified_kfold_validation(
         model=model,
         n_splits=request.n_splits,
         conflict_strategy=request.conflict_strategy,
+        enable_ml_fallback=request.enable_ml_fallback,
     )
     loaded = get_kfold_validation_by_id(session, record.id)
     return _serialize_kfold_record(loaded or record)

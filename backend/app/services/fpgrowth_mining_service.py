@@ -22,7 +22,11 @@ from app.repositories.mining_repository import (
     update_mining_job_record,
 )
 from app.schemas.mining_schemas import RunMiningRequest
-from app.services.class_balanced_miner import mine_class_balanced_rules_from_transactions
+from app.services.cba_pruner_service import prune_rules_with_cba_coverage
+from app.services.class_balanced_miner import (
+    mine_class_balanced_rules_from_transactions,
+    mine_hierarchical_two_stage_rules,
+)
 from app.services.discretizer_service import (
     fit_discretization_thresholds_on_train,
     transform_dataframe_with_saved_thresholds,
@@ -253,9 +257,11 @@ def mine_rules_with_algorithm(
     max_rule_length: int,
     include_benign_rules: bool,
     class_balanced_mining: bool = False,
+    enable_cba_pruning: bool = False,
+    hierarchical_two_stage: bool = False,
 ) -> list[dict]:
-    if class_balanced_mining:
-        return mine_class_balanced_rules_from_transactions(
+    if hierarchical_two_stage:
+        mined = mine_hierarchical_two_stage_rules(
             transactions=transactions,
             item_encoding_map=item_encoding_map,
             algorithm=algorithm,
@@ -265,9 +271,19 @@ def mine_rules_with_algorithm(
             max_rule_length=max_rule_length,
             include_benign_rules=include_benign_rules,
         )
-
-    if algorithm == AlgorithmType.MLXTEND_APRIORI:
-        return _mine_rules_with_mlxtend_engine(
+    elif class_balanced_mining:
+        mined = mine_class_balanced_rules_from_transactions(
+            transactions=transactions,
+            item_encoding_map=item_encoding_map,
+            algorithm=algorithm,
+            min_support=min_support,
+            min_confidence=min_confidence,
+            min_lift=min_lift,
+            max_rule_length=max_rule_length,
+            include_benign_rules=include_benign_rules,
+        )
+    elif algorithm == AlgorithmType.MLXTEND_APRIORI:
+        mined = _mine_rules_with_mlxtend_engine(
             transactions=transactions,
             item_encoding_map=item_encoding_map,
             min_support=min_support,
@@ -277,8 +293,8 @@ def mine_rules_with_algorithm(
             include_benign_rules=include_benign_rules,
             use_apriori=True,
         )
-    if algorithm == AlgorithmType.MLXTEND_FPGROWTH:
-        return _mine_rules_with_mlxtend_engine(
+    elif algorithm == AlgorithmType.MLXTEND_FPGROWTH:
+        mined = _mine_rules_with_mlxtend_engine(
             transactions=transactions,
             item_encoding_map=item_encoding_map,
             min_support=min_support,
@@ -288,15 +304,24 @@ def mine_rules_with_algorithm(
             include_benign_rules=include_benign_rules,
             use_apriori=False,
         )
-    return _mine_rules_with_spark_fpgrowth(
-        transactions=transactions,
-        item_encoding_map=item_encoding_map,
-        min_support=min_support,
-        min_confidence=min_confidence,
-        min_lift=min_lift,
-        max_rule_length=max_rule_length,
-        include_benign_rules=include_benign_rules,
-    )
+    else:
+        mined = _mine_rules_with_spark_fpgrowth(
+            transactions=transactions,
+            item_encoding_map=item_encoding_map,
+            min_support=min_support,
+            min_confidence=min_confidence,
+            min_lift=min_lift,
+            max_rule_length=max_rule_length,
+            include_benign_rules=include_benign_rules,
+        )
+
+    if enable_cba_pruning and mined:
+        return prune_rules_with_cba_coverage(
+            rules=mined,
+            transactions=transactions,
+            min_confidence=min_confidence,
+        )
+    return mined
 
 
 def _run_selected_mining_engine(
@@ -314,6 +339,8 @@ def _run_selected_mining_engine(
         max_rule_length=request.max_rule_length,
         include_benign_rules=request.include_benign_rules,
         class_balanced_mining=request.class_balanced_mining,
+        enable_cba_pruning=request.enable_cba_pruning,
+        hierarchical_two_stage=request.hierarchical_two_stage,
     )
 
 
@@ -370,6 +397,8 @@ def _build_model_persistence_payload(
         "min_lift": request.min_lift,
         "max_rule_length": request.max_rule_length,
         "class_balanced_mining": request.class_balanced_mining,
+        "enable_cba_pruning": request.enable_cba_pruning,
+        "hierarchical_two_stage": request.hierarchical_two_stage,
         "selected_features": list(thresholds.keys()),
         "discretization_thresholds": thresholds,
         "item_encoding_map": item_encoding_map,
@@ -418,6 +447,8 @@ def execute_mining_pipeline_for_dataset(
             selected_features=request.selected_features,
             method=request.discretization_method,
             bin_count=request.bin_count,
+            label_column=dataset.label_column,
+            random_seed=request.random_seed,
         )
         transactions = transform_dataframe_with_saved_thresholds(
             df=train_df,

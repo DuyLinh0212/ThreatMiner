@@ -1,5 +1,6 @@
-from collections import Counter
+from collections import Counter, defaultdict
 from dataclasses import dataclass
+import math
 
 from app.core.enums import ConflictResolutionStrategy, DetectionVerdict
 from app.core.feature_catalog import is_benign_label
@@ -17,6 +18,11 @@ class CompiledRule:
     confidence: float
     lift: float
     item_count: int
+
+
+def compute_cmar_rule_weight(rule: CompiledRule) -> float:
+    specificity_bonus = 1.0 + 0.15 * max(rule.item_count - 2, 0)
+    return rule.confidence * math.log1p(max(rule.lift, 0.0)) * specificity_bonus
 
 
 def compile_sorted_rules_for_matching(
@@ -47,6 +53,8 @@ def compile_sorted_rules_for_matching(
         compiled.sort(
             key=lambda r: (r.support, r.confidence, r.lift, r.item_count), reverse=True
         )
+    elif strategy == ConflictResolutionStrategy.CMAR_WEIGHTED_VOTING:
+        compiled.sort(key=compute_cmar_rule_weight, reverse=True)
     else:
         compiled.sort(
             key=lambda r: (r.confidence, r.lift, r.support, r.item_count), reverse=True
@@ -54,18 +62,43 @@ def compile_sorted_rules_for_matching(
     return compiled
 
 
+def _resolve_cmar_weighted_winner(
+    matched: list[CompiledRule],
+) -> tuple[CompiledRule, list[CompiledRule]]:
+    class_scores: dict[str, float] = defaultdict(float)
+    class_rules: dict[str, list[CompiledRule]] = defaultdict(list)
+
+    for rule in matched:
+        weight = compute_cmar_rule_weight(rule)
+        class_scores[rule.consequent_label] += weight
+        class_rules[rule.consequent_label].append(rule)
+
+    winning_label = max(
+        class_scores.keys(),
+        key=lambda lbl: (class_scores[lbl], max(r.confidence for r in class_rules[lbl])),
+    )
+    winning_group = sorted(
+        class_rules[winning_label], key=compute_cmar_rule_weight, reverse=True
+    )
+    winner = winning_group[0]
+    ordered_triggers = [winner] + [r for r in matched if r.rule_code != winner.rule_code]
+    return winner, ordered_triggers[:5]
+
+
 def match_single_transaction_against_rules(
     transaction_items: list[str],
     compiled_rules: list[CompiledRule],
+    strategy: ConflictResolutionStrategy = ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT,
     max_recorded_triggers: int = 5,
 ) -> dict:
     item_set = frozenset(transaction_items)
+    scan_limit = 15 if strategy == ConflictResolutionStrategy.CMAR_WEIGHTED_VOTING else max_recorded_triggers
     matched: list[CompiledRule] = []
 
     for rule in compiled_rules:
         if rule.antecedent_set.issubset(item_set):
             matched.append(rule)
-            if len(matched) >= max_recorded_triggers:
+            if len(matched) >= scan_limit:
                 break
 
     if not matched:
@@ -74,9 +107,15 @@ def match_single_transaction_against_rules(
             "predicted_label": "Uncovered",
             "winning_rule": None,
             "triggered_rules": [],
+            "decision_source": "uncovered",
         }
 
-    winner = matched[0]
+    if strategy == ConflictResolutionStrategy.CMAR_WEIGHTED_VOTING:
+        winner, ordered_triggers = _resolve_cmar_weighted_winner(matched)
+    else:
+        winner = matched[0]
+        ordered_triggers = matched[:max_recorded_triggers]
+
     verdict = (
         DetectionVerdict.NO_ALERT
         if is_benign_label(winner.consequent_label)
@@ -91,13 +130,14 @@ def match_single_transaction_against_rules(
             "confidence": r.confidence,
             "lift": r.lift,
         }
-        for r in matched
+        for r in ordered_triggers
     ]
     return {
         "verdict": verdict,
         "predicted_label": winner.consequent_label,
         "winning_rule": winner,
         "triggered_rules": triggered_payload,
+        "decision_source": "association_rule",
     }
 
 
@@ -113,7 +153,7 @@ def match_transactions_batch_against_rules(
     winner_counts: Counter[str] = Counter()
 
     for items in transactions:
-        outcome = match_single_transaction_against_rules(items, compiled_rules)
+        outcome = match_single_transaction_against_rules(items, compiled_rules, strategy)
         winner: CompiledRule | None = outcome["winning_rule"]
         if winner is not None:
             winner_counts[winner.rule_code] += 1

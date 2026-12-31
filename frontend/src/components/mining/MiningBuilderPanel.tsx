@@ -41,6 +41,8 @@ export function MiningBuilderPanel({
   const [maxRuleLength, setMaxRuleLength] = useState<number>(4);
   const [includeBenign, setIncludeBenign] = useState<boolean>(true);
   const [classBalanced, setClassBalanced] = useState<boolean>(false);
+  const [enableCbaPruning, setEnableCbaPruning] = useState<boolean>(false);
+  const [hierarchicalTwoStage, setHierarchicalTwoStage] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -92,6 +94,8 @@ export function MiningBuilderPanel({
         max_rule_length: maxRuleLength,
         include_benign_rules: includeBenign,
         class_balanced_mining: classBalanced,
+        enable_cba_pruning: enableCbaPruning,
+        hierarchical_two_stage: hierarchicalTwoStage,
       });
       onModelCreated(created);
     } catch (err) {
@@ -170,6 +174,9 @@ export function MiningBuilderPanel({
             >
               <option value={DiscretizationMethod.QUANTILE}>{t.mining.methodQuantile}</option>
               <option value={DiscretizationMethod.EQUAL_WIDTH}>{t.mining.methodEqualWidth}</option>
+              <option value={DiscretizationMethod.SUPERVISED_TREE}>
+                {t.mining.methodSupervisedTree}
+              </option>
             </select>
           </div>
 
@@ -353,6 +360,24 @@ export function MiningBuilderPanel({
               className="accent-sky-400"
             />
             <span>{t.mining.classBalancedMining}</span>
+          </label>
+          <label className="flex items-center gap-2 text-xs text-emerald-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={enableCbaPruning}
+              onChange={(e) => setEnableCbaPruning(e.target.checked)}
+              className="accent-emerald-400"
+            />
+            <span>{t.mining.enableCbaPruning}</span>
+          </label>
+          <label className="flex items-center gap-2 text-xs text-violet-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={hierarchicalTwoStage}
+              onChange={(e) => setHierarchicalTwoStage(e.target.checked)}
+              className="accent-violet-400"
+            />
+            <span>{t.mining.hierarchicalTwoStage}</span>
           </label>
         </div>
 

@@ -1,6 +1,7 @@
 import math
 import numpy as np
 import polars as pl
+from sklearn.tree import DecisionTreeClassifier
 
 from app.core.enums import DiscretizationMethod
 from app.core.feature_catalog import (
@@ -103,14 +104,58 @@ def _assign_labels_for_edges(
     return get_bin_labels_for_feature(feature_name, total_bins)
 
 
+def _compute_supervised_tree_edges(
+    arr: np.ndarray,
+    labels: np.ndarray,
+    bin_count: int,
+    random_seed: int = 42,
+) -> tuple[list[float], list[str], str]:
+    min_val = float(np.min(arr))
+    max_val = float(np.max(arr))
+    if math.isclose(min_val, max_val):
+        return [], ["Constant"], "constant"
+
+    sample_cap = 45000
+    if arr.size > sample_cap:
+        rng = np.random.default_rng(random_seed)
+        idx = rng.choice(arr.size, size=sample_cap, replace=False)
+        x_fit = arr[idx].reshape(-1, 1)
+        y_fit = labels[idx]
+    else:
+        x_fit = arr.reshape(-1, 1)
+        y_fit = labels
+
+    min_leaf = max(25, int(len(y_fit) * 0.0015))
+    tree = DecisionTreeClassifier(
+        criterion="entropy",
+        max_leaf_nodes=max(bin_count, 2),
+        min_samples_leaf=min_leaf,
+        class_weight="balanced",
+        random_state=random_seed,
+    )
+    tree.fit(x_fit, y_fit)
+    raw_thresholds = tree.tree_.threshold[tree.tree_.threshold != -2.0]
+    unique_edges = sorted({round(float(t), 6) for t in raw_thresholds})
+    if not unique_edges:
+        return _compute_numeric_edges(arr, DiscretizationMethod.QUANTILE, bin_count)
+    return unique_edges, [], "numeric"
+
+
 def fit_discretization_thresholds_on_train(
     train_df: pl.DataFrame,
     selected_features: list[str],
     method: DiscretizationMethod,
     bin_count: int,
+    label_column: str = "label",
+    random_seed: int = 42,
 ) -> tuple[dict, dict]:
     thresholds: dict[str, dict] = {}
     item_encoding_map: dict[str, dict] = {}
+    train_labels = (
+        train_df[label_column].cast(pl.Utf8).fill_null("Unknown").to_numpy()
+        if label_column in train_df.columns
+        else None
+    )
 
     for feature_name in selected_features:
         if feature_name not in train_df.columns:
@@ -140,7 +185,12 @@ def fit_discretization_thresholds_on_train(
                 }
         elif series.dtype.is_numeric() and feature_name != "handshake_state":
             arr, median_val = _clean_numeric_array(series)
-            edges, override_labels, split_mode = _compute_numeric_edges(arr, method, bin_count)
+            if method == DiscretizationMethod.SUPERVISED_TREE and train_labels is not None:
+                edges, override_labels, split_mode = _compute_supervised_tree_edges(
+                    arr, train_labels, bin_count, random_seed
+                )
+            else:
+                edges, override_labels, split_mode = _compute_numeric_edges(arr, method, bin_count)
             labels = _assign_labels_for_edges(feature_name, edges, override_labels, split_mode)
             thresholds[feature_name] = {
                 "feature": feature_name,

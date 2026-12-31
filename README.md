@@ -81,14 +81,17 @@ Sourced directly from HuggingFace [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://hugg
 
 ### 1. Held-Out 30% Test Split Comparison (`57,645` Unseen Flows)
 
-| Model / Method | Engine & Mode | Rules | Mining Time | Accuracy | Attack F1 | Macro-F1 (14 cls) | FPR | Coverage |
+| Model / Method | Engine & Enhancements | Rules | Mining Time | Accuracy | Attack F1 | Macro-F1 (14 cls) | FPR | Coverage |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **IDS2018 Spark Balanced** | Spark MLlib FP-Growth (3-bin Quantile) | 1,060 | 51.7 s | 79.01% | 84.57% | 54.03% | **3.00%** | 83.32% |
-| **IDS2018 Apriori Global** | MLxtend Apriori (3-bin Quantile) | 1,060 | 10.3 s | 79.01% | 84.57% | 54.03% | **3.00%** | 83.32% |
+| **IDS2018 Spark Balanced** | Spark MLlib FP-Growth (3-bin Quantile) | 1,060 | 51.7 s | 79.01% | 84.57% | 54.03% | 3.00% | 83.32% |
+| **IDS2018 Apriori Global** | MLxtend Apriori (3-bin Quantile) | 1,060 | 10.3 s | 79.01% | 84.57% | 54.03% | 3.00% | 83.32% |
 | **IDS2018 Spark Conservative** | Spark MLlib FP-Growth (High Support) | 54 | 22.5 s | 48.56% | 48.52% | 29.41% | 8.96% | 56.57% |
-| **IDS2018 Exploratory EqualWidth** | Spark MLlib FP-Growth (Equal Width) | 571 | 28.9 s | **81.54%** | **94.65%** | 56.95% | 18.13% | **100.00%** |
-| **IDS2018 FP-Growth Semantic-Port** | Class-Balanced FP-Growth (4-bin + IANA Ports) | 948 | 9.0 s | 78.66% | 84.77% | **58.61%** | 4.50% | 83.30% |
-| **IDS2018 Apriori Semantic-Port** | Class-Balanced Apriori (4-bin + IANA Ports) | 948 | 8.7 s | 78.66% | 84.77% | **58.61%** | 4.50% | 83.30% |
+| **IDS2018 Exploratory EqualWidth** | Spark MLlib FP-Growth (Equal Width) | 571 | 28.9 s | 81.54% | 94.65% | 56.95% | 18.13% | 100.00% |
+| **IDS2018 FP-Growth Semantic-Port** | Class-Balanced FP-Growth (4-bin + IANA Ports) | 948 | 9.0 s | 78.66% | 84.77% | 58.61% | 4.50% | 83.30% |
+| **IDS2018 Apriori Semantic-Port** | Class-Balanced Apriori (4-bin + IANA Ports) | 948 | 8.7 s | 78.66% | 84.77% | 58.61% | 4.50% | 83.30% |
+| **Package 1: Pure CBA+CMAR (Supervised)** | **Supervised Tree (5-bin) + CBA Pruning + CMAR Voting** *(100% Pure Rules)* | **55** | 37.2 s | 73.29% | 84.28% | **70.78%** | **0.14%** | 73.42% |
+| **Package 2a: Two-Stage Pure Rules** | **2-Stage Hierarchical (Benign Guard → Attacks) + CBA + CMAR** | **47** | 33.3 s | 70.81% | 81.92% | 67.47% | **0.11%** | 70.86% |
+| **Package 2b: Two-Stage Hybrid SOC** | **2-Stage Rules (`70.9%`) + Random Forest Fallback on Uncovered (`29.1%`)** | **47 + ML** | 33.3 s | **94.73%** | **99.89%** | **90.73%** | 0.47% | **100.00%** |
 | **Baseline: Decision Tree** | Scikit-learn (`max_depth=12`, same split) | — | 4.6 s | 94.74% | 99.93% | 91.16% | 0.07% | 100.00% |
 | **Baseline: Random Forest** | Scikit-learn (`n_estimators=60`, same split) | — | 1.2 s | 94.74% | 99.93% | 83.36% | 0.03% | 100.00% |
 
@@ -99,6 +102,10 @@ Sourced directly from HuggingFace [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://hugg
 | **IDS2018 Spark Balanced (3-bin Quantile)** | `78.93% ± 0.24%` | `84.64% ± 0.10%` | `53.95% ± 0.18%` | `2.99% ± 0.09%` | `83.31% ± 0.00%` |
 | **IDS2018 Apriori Class-Balanced (3-bin)** | `78.39% ± 0.33%` | `84.44% ± 0.14%` | `53.57% ± 0.23%` | `4.81% ± 0.12%` | `83.31% ± 0.01%` |
 | **IDS2018 FP-Growth Semantic-Port (4-bin)** | `78.69% ± 0.08%` | `84.68% ± 0.07%` | `56.30% ± 2.95%` | `4.49% ± 0.06%` | `83.29% ± 0.01%` |
+| **Package 1: Pure CBA+CMAR (Supervised Tree)** | `69.45% ± 2.71%` | `84.16% ± 0.07%` | **`60.22% ± 3.27%`** | `0.15% ± 0.04%` | `69.53% ± 2.68%` |
+| **Package 2: Two-Stage Hybrid SOC (Rules + ML Fallback)** | **`94.57% ± 0.06%`** | **`99.87% ± 0.02%`** | **`84.80% ± 3.43%`** | `0.61% ± 0.09%` | **`100.00%`** |
+| **Baseline: Decision Tree (`max_depth=12`)** | `94.68% ± 0.03%` | `99.92% ± 0.01%` | `88.09% ± 4.43%` | `0.16% ± 0.06%` | `100.00%` |
+| **Baseline: Random Forest (`n_estimators=60`)** | `94.73% ± 0.04%` | `99.94% ± 0.01%` | `84.56% ± 0.46%` | `0.02% ± 0.02%` | `100.00%` |
 
 ### 3. Key Scientific Findings
 1. **FP-Growth vs. Apriori Equivalence**: Under identical discretized transactions and thresholds, **Apriori** and **FP-Growth** mine the exact same frequent itemsets and achieve identical Accuracy, Attack F1, and Macro-F1 — validating that Macro-F1 limits stem from data/discretization characteristics rather than FP-Growth vs. Apriori search strategy.

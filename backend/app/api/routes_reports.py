@@ -22,12 +22,14 @@ ALGORITHM_LABELS = {
 DISCRETIZATION_LABELS = {
     "quantile": "Quantile",
     "equal_width": "Equal Width",
+    "supervised_tree": "Supervised Tree",
 }
 
 STRATEGY_LABELS = {
     "confidence_lift_support": "Confidence → Lift → Support",
     "lift_confidence_support": "Lift → Confidence → Support",
     "support_confidence_lift": "Support → Confidence → Lift",
+    "cmar_weighted_voting": "CMAR Weighted Voting",
 }
 
 

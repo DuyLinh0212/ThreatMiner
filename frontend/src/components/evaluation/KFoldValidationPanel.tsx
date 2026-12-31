@@ -28,10 +28,12 @@ export function KFoldValidationPanel({
   models,
   selectedModelId,
   strategy,
+  enableMlFallback = false,
 }: {
   models: MiningModelSummary[];
   selectedModelId: number | null;
   strategy: ConflictResolutionStrategy;
+  enableMlFallback?: boolean;
 }) {
   const { t } = useLanguage();
   const [runs, setRuns] = useState<KFoldValidationItem[]>([]);
@@ -61,6 +63,7 @@ export function KFoldValidationPanel({
         mining_model_id: selectedModelId,
         n_splits: nSplits,
         conflict_strategy: strategy,
+        enable_ml_fallback: enableMlFallback,
       });
       const updated = await getKFoldValidationHistory();
       setRuns(updated);

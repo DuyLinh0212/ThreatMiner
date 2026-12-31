@@ -15,6 +15,10 @@ from app.services.baseline_classifier_service import (
     train_and_evaluate_baseline_classifiers,
 )
 from app.services.discretizer_service import transform_dataframe_with_saved_thresholds
+from app.services.hybrid_fallback_service import (
+    apply_hybrid_ml_fallback_to_uncovered,
+    load_or_train_hybrid_fallback,
+)
 from app.services.rule_matcher_service import match_transactions_batch_against_rules
 
 
@@ -111,6 +115,7 @@ def evaluate_mining_model_on_test_split(
     model: MiningModelRecord,
     conflict_strategy: ConflictResolutionStrategy,
     include_baselines: bool = True,
+    enable_ml_fallback: bool = False,
 ) -> EvaluationRecord:
     started = time.perf_counter()
     test_path = Path(model.test_split_path)
@@ -130,6 +135,25 @@ def evaluate_mining_model_on_test_split(
         rules=rules,
         strategy=conflict_strategy,
     )
+
+    ml_fallback_count = 0
+    rule_covered_count = sum(
+        1 for m in matches if m["verdict"] != DetectionVerdict.UNCOVERED
+    )
+    train_path = Path(model.train_split_path)
+    if enable_ml_fallback and train_path.exists():
+        fallback_pipe, fallback_feats = load_or_train_hybrid_fallback(
+            train_split_path=train_path,
+            selected_features=list(model.selected_features),
+            random_seed=model.random_seed,
+        )
+        matches, triggered_summary, ml_fallback_count = apply_hybrid_ml_fallback_to_uncovered(
+            eval_df=test_df,
+            matches=matches,
+            triggered_summary=triggered_summary,
+            pipeline=fallback_pipe,
+            valid_features=fallback_feats,
+        )
 
     actual_labels = test_df["label"].cast(pl.Utf8).fill_null("Unknown").to_list()
     predicted_labels = [m["predicted_label"] for m in matches]
@@ -178,10 +202,12 @@ def evaluate_mining_model_on_test_split(
         DetectionVerdict.UNCOVERED.value: int(
             verdict_counts.get(DetectionVerdict.UNCOVERED.value, 0)
         ),
+        "rule_covered": int(rule_covered_count),
+        "ml_fallback": int(ml_fallback_count),
+        "hybrid_enabled": bool(enable_ml_fallback),
     }
 
     baselines: list[dict] = []
-    train_path = Path(model.train_split_path)
     if include_baselines and train_path.exists():
         train_df = pl.read_parquet(train_path)
         baselines = train_and_evaluate_baseline_classifiers(

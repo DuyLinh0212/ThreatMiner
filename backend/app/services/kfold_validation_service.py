@@ -16,6 +16,10 @@ from app.services.discretizer_service import (
     transform_dataframe_with_saved_thresholds,
 )
 from app.services.fpgrowth_mining_service import mine_rules_with_algorithm
+from app.services.hybrid_fallback_service import (
+    apply_hybrid_ml_fallback_to_uncovered,
+    train_hybrid_fallback_pipeline,
+)
 from app.services.rule_matcher_service import match_transactions_batch_against_rules
 
 
@@ -93,6 +97,7 @@ def run_stratified_kfold_validation_for_model(
     model: MiningModelRecord,
     n_splits: int,
     conflict_strategy: ConflictResolutionStrategy,
+    enable_ml_fallback: bool = False,
 ) -> KFoldValidationRecord:
     overall_start = time.perf_counter()
     full_df = pl.read_parquet(Path(dataset.parquet_path)).filter(
@@ -104,7 +109,6 @@ def run_stratified_kfold_validation_for_model(
     selected_features = list(model.selected_features)
     method = DiscretizationMethod(model.discretization_method)
     algorithm = AlgorithmType(model.algorithm)
-    # Use fast local FP-Growth inside K-Fold when model used Spark FP-Growth to avoid 5x JVM serialization overhead while yielding exact identical rules
     fold_algo = (
         AlgorithmType.MLXTEND_FPGROWTH
         if algorithm == AlgorithmType.SPARK_FPGROWTH
@@ -122,6 +126,8 @@ def run_stratified_kfold_validation_for_model(
             selected_features=selected_features,
             method=method,
             bin_count=model.bin_count,
+            label_column=dataset.label_column,
+            random_seed=model.random_seed + fold_num,
         )
         train_txs = transform_dataframe_with_saved_thresholds(
             df=fold_train,
@@ -139,6 +145,8 @@ def run_stratified_kfold_validation_for_model(
             max_rule_length=model.max_rule_length,
             include_benign_rules=(model.benign_rule_count > 0),
             class_balanced_mining=bool(model.class_balanced_mining),
+            enable_cba_pruning=bool(getattr(model, "enable_cba_pruning", False)),
+            hierarchical_two_stage=bool(getattr(model, "hierarchical_two_stage", False)),
         )
         rule_objs = [SimpleNamespace(**r) for r in rules_dicts]
 
@@ -147,11 +155,25 @@ def run_stratified_kfold_validation_for_model(
             thresholds=thresholds,
             include_label=False,
         )
-        matches, _ = match_transactions_batch_against_rules(
+        matches, trig_summary = match_transactions_batch_against_rules(
             transactions=val_txs,
             rules=rule_objs,  # type: ignore[arg-type]
             strategy=conflict_strategy,
         )
+        if enable_ml_fallback:
+            valid_feats = [c for c in selected_features if c in fold_train.columns]
+            fb_pipe = train_hybrid_fallback_pipeline(
+                train_df=fold_train,
+                selected_features=valid_feats,
+                random_seed=model.random_seed + fold_num,
+            )
+            matches, _, _ = apply_hybrid_ml_fallback_to_uncovered(
+                eval_df=fold_val,
+                matches=matches,
+                triggered_summary=trig_summary,
+                pipeline=fb_pipe,
+                valid_features=valid_feats,
+            )
         actual_val_labels = fold_val[dataset.label_column].cast(pl.Utf8).to_list()
         metrics = _compute_fold_evaluation_metrics(actual_val_labels, matches)
 

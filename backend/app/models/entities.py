@@ -90,6 +90,8 @@ class MiningModelRecord(Base):
     min_lift: Mapped[float] = mapped_column(Float, default=1.0, nullable=False)
     max_rule_length: Mapped[int] = mapped_column(Integer, default=4, nullable=False)
     class_balanced_mining: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    enable_cba_pruning: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    hierarchical_two_stage: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     selected_features: Mapped[list] = mapped_column(JSONB, default=list, nullable=False)
     discretization_thresholds: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)
     item_encoding_map: Mapped[dict] = mapped_column(JSONB, default=dict, nullable=False)

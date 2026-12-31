@@ -36,9 +36,9 @@ def initialize_database_tables() -> None:
 
     Base.metadata.create_all(bind=engine)
     with engine.begin() as conn:
-        conn.execute(
-            text(
-                "ALTER TABLE mining_models ADD COLUMN IF NOT EXISTS "
-                "class_balanced_mining BOOLEAN NOT NULL DEFAULT FALSE"
-            )
-        )
+        for ddl in (
+            "ALTER TABLE mining_models ADD COLUMN IF NOT EXISTS class_balanced_mining BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE mining_models ADD COLUMN IF NOT EXISTS enable_cba_pruning BOOLEAN NOT NULL DEFAULT FALSE",
+            "ALTER TABLE mining_models ADD COLUMN IF NOT EXISTS hierarchical_two_stage BOOLEAN NOT NULL DEFAULT FALSE",
+        ):
+            conn.execute(text(ddl))

@@ -52,8 +52,9 @@ export default function CsvDetectionPage() {
   const [history, setHistory] = useState<UploadDetectionSummary[]>([]);
   const [selectedModelId, setSelectedModelId] = useState<number | null>(null);
   const [strategy, setStrategy] = useState<ConflictResolutionStrategy>(
-    ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT
+    ConflictResolutionStrategy.CMAR_WEIGHTED_VOTING
   );
+  const [enableMlFallback, setEnableMlFallback] = useState<boolean>(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [activeJob, setActiveJob] = useState<UploadDetectionSummary | null>(null);
   const [uploading, setUploading] = useState<boolean>(false);
@@ -115,7 +116,12 @@ export default function CsvDetectionPage() {
     setUploading(true);
     setErrorMsg(null);
     try {
-      const result = await uploadCsvForThreatDetection(selectedFile, selectedModelId, strategy);
+      const result = await uploadCsvForThreatDetection(
+        selectedFile,
+        selectedModelId,
+        strategy,
+        enableMlFallback
+      );
       const updatedHistory = await getCsvDetectionHistory();
       setHistory(updatedHistory);
       setActiveJob(result);
@@ -170,6 +176,9 @@ export default function CsvDetectionPage() {
               onChange={(e) => setStrategy(e.target.value as ConflictResolutionStrategy)}
               className="tm-input w-full px-3 py-2 text-xs"
             >
+              <option value={ConflictResolutionStrategy.CMAR_WEIGHTED_VOTING}>
+                {t.evaluation.strategyCmar}
+              </option>
               <option value={ConflictResolutionStrategy.CONFIDENCE_LIFT_SUPPORT}>
                 {t.evaluation.strategyConf}
               </option>
@@ -232,7 +241,16 @@ export default function CsvDetectionPage() {
           </label>
 
           <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-[#1A2540]">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <label className="inline-flex items-center gap-2 text-xs text-sky-200 cursor-pointer mr-2">
+                <input
+                  type="checkbox"
+                  checked={enableMlFallback}
+                  onChange={(e) => setEnableMlFallback(e.target.checked)}
+                  className="accent-sky-400"
+                />
+                <span>{t.evaluation.enableMlFallback}</span>
+              </label>
               {selectedModelId !== null ? (
                 <>
                   <a
@@ -606,8 +624,16 @@ export default function CsvDetectionPage() {
                                   {flow.predicted_label}
                                 </span>
                               </td>
-                              <td className="py-2.5 pr-3 tm-mono text-indigo-300 whitespace-nowrap">
-                                {flow.matched_rule_code || "—"}
+                              <td className="py-2.5 pr-3 tm-mono whitespace-nowrap">
+                                {flow.matched_rule_code === "ML-FALLBACK" ? (
+                                  <span className="inline-flex items-center px-2 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-[11px] font-semibold text-sky-300">
+                                    ML-FALLBACK
+                                  </span>
+                                ) : (
+                                  <span className="text-indigo-300">
+                                    {flow.matched_rule_code || "—"}
+                                  </span>
+                                )}
                               </td>
                               <td className="py-2.5 pr-3 tm-mono text-slate-300 whitespace-nowrap">
                                 {flow.matched_rule_confidence !== null &&
