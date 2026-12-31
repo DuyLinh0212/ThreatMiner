@@ -74,3 +74,7 @@ All completed tasks are logged chronologically below.
 - Deleted `backend/app/services/spark_session_manager.py`, removed `pyspark` from `backend/requirements.txt`, removed `JAVA_HOME` / `SPARK_*` from `config.py` and `.env.example`, and migrated `dataset_profiler_service.py` to pure Polars (`profile_parquet_dataset_with_polars`).
 - Removed `AlgorithmType.SPARK_FPGROWTH` and all Spark branches from backend (`enums.py`, `fpgrowth_mining_service.py`, `kfold_validation_service.py`, `mining_schemas.py`, `routes_reports.py`, scripts) and frontend (`threatminer.ts`, `DashboardShell.tsx`, `MiningBuilderPanel.tsx`, `SavedModelsPanel.tsx`, `i18n.ts`, `layout.tsx`, renamed `PlaySparkIcon` to `PlayActionIcon`).
 - Updated `README.md` and `.agents/SYSTEM_FEATURES.md` to reflect the pure high-speed Polars + MLxtend FP-Growth + Scikit-learn stack.
+
+## [2026-12-31] Task 15 — README UI Screenshot Showcase & GitHub Publish
+- Captured 8 high-resolution (`1440×900`) live screenshots across all 7 ThreatMiner pages (`01-overview.png` through `08-reports-history.png`) under `docs/screenshots/`.
+- Added a structured **Dashboard Preview** showcase section to `README.md` covering Overview, Dataset Explorer, Labels & Features Glossary, Mining Builder, Association Rules Explorer, Evaluation & Confusion Matrix, CSV Detection, and Reports History.

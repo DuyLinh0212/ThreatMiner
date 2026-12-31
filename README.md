@@ -4,6 +4,31 @@
 
 ---
 
+## Dashboard Preview
+
+### 1. SOC Command Overview (`/`)
+![SOC Command Overview](docs/screenshots/01-overview.png)
+
+### 2. Dataset Explorer (`/datasets`) & Labels / Features Glossary (`/glossary`)
+| Dataset Explorer & Polars Profiling | Labels & Features Threat Glossary |
+| :---: | :---: |
+| ![Dataset Explorer](docs/screenshots/02-dataset-explorer.png) | ![Labels & Features Glossary](docs/screenshots/03-labels-features-glossary.png) |
+
+### 3. Transaction Builder & Association Rules Explorer (`/mining`)
+| Leakage-Free Transaction Builder & FP-Growth Config | Association Rules Explorer & Support × Confidence Matrix |
+| :---: | :---: |
+| ![Transaction Builder & FP-Growth Config](docs/screenshots/04-mining-builder.png) | ![Association Rules Explorer](docs/screenshots/05-rules-explorer.png) |
+
+### 4. Held-Out 30% Test Evaluation & Multi-Class Confusion Matrix (`/evaluation`)
+![Evaluation Dashboard & Confusion Matrix](docs/screenshots/06-evaluation-confusion-matrix.png)
+
+### 5. CSV Upload Threat Detection (`/detection`) & Audit Reports (`/reports`)
+| Unseen CSV Schema Validation & Threat Detection | Unified Reports & CSV / JSON / PDF Exports |
+| :---: | :---: |
+| ![CSV Upload & Threat Detection](docs/screenshots/07-csv-detection.png) | ![Reports & Audit History](docs/screenshots/08-reports-history.png) |
+
+---
+
 ## Key Capabilities
 
 ### Module 1 — Dataset Explorer, Threat Glossary, Transaction Builder & Association Rule Mining
@@ -183,6 +208,8 @@ ThreatMiner/
 │   │   └── types/              # Strict TypeScript enums & domain interfaces
 │   ├── package.json
 │   └── .env.example
+├── docs/
+│   └── screenshots/            # High-resolution demo UI screenshots embedded in README.md
 └── scripts/                    # PowerShell launch helpers (Postgres, FastAPI, Next.js)
 ```
 
