@@ -75,6 +75,7 @@ def _serialize_model_summary(model: MiningModelRecord) -> MiningModelSummary:
         min_confidence=model.min_confidence,
         min_lift=model.min_lift,
         max_rule_length=model.max_rule_length,
+        class_balanced_mining=bool(getattr(model, "class_balanced_mining", False)),
         selected_features=list(model.selected_features),
         rule_count=model.rule_count,
         attack_rule_count=model.attack_rule_count,

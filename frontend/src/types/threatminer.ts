@@ -1,6 +1,7 @@
 export enum AlgorithmType {
   SPARK_FPGROWTH = "spark_fpgrowth",
   MLXTEND_FPGROWTH = "mlxtend_fpgrowth",
+  MLXTEND_APRIORI = "mlxtend_apriori",
 }
 
 export enum DiscretizationMethod {
@@ -142,6 +143,7 @@ export interface RunMiningPayload {
   min_lift: number;
   max_rule_length: number;
   include_benign_rules: boolean;
+  class_balanced_mining: boolean;
 }
 
 export interface MiningModelSummary {
@@ -159,6 +161,7 @@ export interface MiningModelSummary {
   min_confidence: number;
   min_lift: number;
   max_rule_length: number;
+  class_balanced_mining: boolean;
   selected_features: string[];
   rule_count: number;
   attack_rule_count: number;
@@ -297,6 +300,49 @@ export interface EvaluationItem {
     test_precision: number;
   }>;
   baseline_comparisons: BaselineComparisonItem[];
+  duration_seconds: number;
+  created_at: string;
+}
+
+export interface FoldMetricItem {
+  fold: number;
+  train_size: number;
+  val_size: number;
+  rule_count: number;
+  accuracy: number;
+  precision: number;
+  recall: number;
+  f1_score: number;
+  macro_f1: number;
+  false_positive_rate: number;
+  coverage: number;
+  duration_seconds: number;
+}
+
+export interface KFoldValidationItem {
+  id: number;
+  mining_model_id: number;
+  model_name: string;
+  model_version: string;
+  algorithm: string;
+  class_balanced_mining: boolean;
+  n_splits: number;
+  conflict_strategy: ConflictResolutionStrategy;
+  mean_accuracy: number;
+  std_accuracy: number;
+  mean_precision: number;
+  std_precision: number;
+  mean_recall: number;
+  std_recall: number;
+  mean_f1_score: number;
+  std_f1_score: number;
+  mean_macro_f1: number;
+  std_macro_f1: number;
+  mean_fpr: number;
+  std_fpr: number;
+  mean_coverage: number;
+  std_coverage: number;
+  fold_metrics: FoldMetricItem[];
   duration_seconds: number;
   created_at: string;
 }

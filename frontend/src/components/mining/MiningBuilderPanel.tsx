@@ -40,6 +40,7 @@ export function MiningBuilderPanel({
   const [minLift, setMinLift] = useState<number>(1.2);
   const [maxRuleLength, setMaxRuleLength] = useState<number>(4);
   const [includeBenign, setIncludeBenign] = useState<boolean>(true);
+  const [classBalanced, setClassBalanced] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -90,6 +91,7 @@ export function MiningBuilderPanel({
         min_lift: minLift,
         max_rule_length: maxRuleLength,
         include_benign_rules: includeBenign,
+        class_balanced_mining: classBalanced,
       });
       onModelCreated(created);
     } catch (err) {
@@ -250,6 +252,7 @@ export function MiningBuilderPanel({
             >
               <option value={AlgorithmType.SPARK_FPGROWTH}>{t.mining.algoSpark}</option>
               <option value={AlgorithmType.MLXTEND_FPGROWTH}>{t.mining.algoMlxtend}</option>
+              <option value={AlgorithmType.MLXTEND_APRIORI}>{t.mining.algoApriori}</option>
             </select>
           </div>
         </div>
@@ -332,15 +335,26 @@ export function MiningBuilderPanel({
           </div>
         </div>
 
-        <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-          <input
-            type="checkbox"
-            checked={includeBenign}
-            onChange={(e) => setIncludeBenign(e.target.checked)}
-            className="accent-indigo-500"
-          />
-          <span>{t.mining.includeBenign}</span>
-        </label>
+        <div className="space-y-2">
+          <label className="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={includeBenign}
+              onChange={(e) => setIncludeBenign(e.target.checked)}
+              className="accent-indigo-500"
+            />
+            <span>{t.mining.includeBenign}</span>
+          </label>
+          <label className="flex items-center gap-2 text-xs text-sky-200 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={classBalanced}
+              onChange={(e) => setClassBalanced(e.target.checked)}
+              className="accent-sky-400"
+            />
+            <span>{t.mining.classBalancedMining}</span>
+          </label>
+        </div>
 
         {errorMsg ? (
           <div className="rounded-xl bg-rose-500/15 border border-rose-500/35 px-3 py-2 text-xs text-rose-200">

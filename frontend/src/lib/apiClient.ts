@@ -7,6 +7,7 @@ import {
   DetectionFlowListResponse,
   DetectionVerdict,
   EvaluationItem,
+  KFoldValidationItem,
   MiningModelDetail,
   MiningModelSummary,
   MiningPresetConfig,
@@ -153,6 +154,25 @@ export function runModelEvaluationOnTest(payload: {
   include_baselines: boolean;
 }): Promise<EvaluationItem> {
   return fetchJsonFromApi<EvaluationItem>("/api/evaluation/run", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getKFoldValidationHistory(
+  miningModelId?: number
+): Promise<KFoldValidationItem[]> {
+  const qs = miningModelId ? `?mining_model_id=${miningModelId}` : "";
+  return fetchJsonFromApi<KFoldValidationItem[]>(`/api/evaluation/kfold${qs}`);
+}
+
+export function runStratifiedKFoldValidation(payload: {
+  mining_model_id: number;
+  n_splits: number;
+  conflict_strategy: ConflictResolutionStrategy;
+}): Promise<KFoldValidationItem> {
+  return fetchJsonFromApi<KFoldValidationItem>("/api/evaluation/kfold", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),

@@ -42,3 +42,9 @@ All completed tasks are logged chronologically below.
 - Rebuilt `/detection` CSV upload dropzone into a stacked 2-row responsive panel so drop instructions and sample/analyze actions never compress on split-pane (`768px–1024px`) or mobile (`390px`) screens.
 - Enforced `min-w` horizontal table scrolling, `whitespace-nowrap` badges/timestamps/buttons, and adaptive responsive controls across `/`, `/datasets`, `/mining`, `/evaluation`, `/detection`, and `/reports`.
 - Verified split-pane and mobile rendering, confirmed `.agents/SYSTEM_FEATURES.md` and `.env` files are excluded via `.gitignore`, and pushed repository to `https://github.com/DuyLinh0212/ThreatMiner.git`.
+
+## [2026-12-31] Task 9 — Apriori Engine, Class-Balanced Rare-Attack Mining, Semantic Ports, Stratified K-Fold CV & Complete README
+- Added `AlgorithmType.MLXTEND_APRIORI` (`mlxtend.frequent_patterns.apriori`) alongside Spark MLlib FP-Growth and MLxtend FP-Growth in `fpgrowth_mining_service.py` and `MiningBuilderPanel.tsx`.
+- Added `class_balanced_miner.py` (Class-Balanced Rare-Attack Mining) and Semantic Service-Port Discretization (`FTP21`, `SSH22`, `DNS53`, `HTTP80`, `HTTPS443`, `RDP3389`, `HTTP8080`) in `discretizer_service.py`, lifting 14-class Macro-F1 from `54.03%` to `58.61%`.
+- Implemented leakage-free Stratified K-Fold Cross-Validation (`kfold_validation_service.py`, `kfold_validations` PostgreSQL table, `POST/GET /api/evaluation/kfold`, and `KFoldValidationPanel.tsx`) reporting `Mean ± Std` generalization metrics across folds.
+- Rewrote `README.md` with full architecture, dataset specs, experimental comparison tables (FP-Growth vs Apriori vs Class-Balanced vs Baselines + 5-Fold CV), database schema, REST API reference, and setup guide.

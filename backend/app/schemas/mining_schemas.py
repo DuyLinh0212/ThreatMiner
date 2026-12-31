@@ -36,6 +36,7 @@ class RunMiningRequest(BaseModel):
     min_lift: float = Field(default=1.2, ge=0.5, le=100.0)
     max_rule_length: int = Field(default=4, ge=2, le=6)
     include_benign_rules: bool = True
+    class_balanced_mining: bool = False
 
 
 class MiningJobResponse(BaseModel):
@@ -70,6 +71,7 @@ class MiningModelSummary(BaseModel):
     min_confidence: float
     min_lift: float
     max_rule_length: int
+    class_balanced_mining: bool = False
     selected_features: list[str]
     rule_count: int
     attack_rule_count: int

@@ -9,6 +9,34 @@ from app.core.feature_catalog import (
     get_item_prefix_for_feature,
 )
 
+WELL_KNOWN_PORT_BUCKETS: dict[int, str] = {
+    21: "FTP21",
+    22: "SSH22",
+    23: "Telnet23",
+    25: "SMTP25",
+    53: "DNS53",
+    80: "HTTP80",
+    123: "NTP123",
+    443: "HTTPS443",
+    445: "SMB445",
+    3306: "MySQL3306",
+    3389: "RDP3389",
+    8080: "HTTP8080",
+}
+
+
+def _map_single_port_value(raw_val: float) -> str:
+    if not np.isfinite(raw_val):
+        return "Other"
+    port = int(round(raw_val))
+    if port in WELL_KNOWN_PORT_BUCKETS:
+        return WELL_KNOWN_PORT_BUCKETS[port]
+    if 0 <= port < 1024:
+        return "WellKnown"
+    if 1024 <= port < 49152:
+        return "Registered"
+    return "Ephemeral"
+
 
 def _clean_numeric_array(series: pl.Series) -> tuple[np.ndarray, float]:
     numeric = series.cast(pl.Float64, strict=False)
@@ -91,7 +119,26 @@ def fit_discretization_thresholds_on_train(
         prefix = get_item_prefix_for_feature(feature_name)
         display_name = get_feature_display_name(feature_name)
 
-        if series.dtype.is_numeric() and feature_name != "handshake_state":
+        if feature_name == "dst_port":
+            port_categories = [*WELL_KNOWN_PORT_BUCKETS.values(), "WellKnown", "Registered", "Ephemeral", "Other"]
+            thresholds[feature_name] = {
+                "feature": feature_name,
+                "display_name": display_name,
+                "item_prefix": prefix,
+                "is_numeric": True,
+                "method": "semantic_port",
+                "categories": port_categories,
+                "median_impute": 80.0,
+            }
+            for cat in port_categories:
+                item_token = f"{prefix}_{cat}"
+                item_encoding_map[item_token] = {
+                    "feature": feature_name,
+                    "display_name": display_name,
+                    "bucket": cat,
+                    "range": cat,
+                }
+        elif series.dtype.is_numeric() and feature_name != "handshake_state":
             arr, median_val = _clean_numeric_array(series)
             edges, override_labels, split_mode = _compute_numeric_edges(arr, method, bin_count)
             labels = _assign_labels_for_edges(feature_name, edges, override_labels, split_mode)
@@ -195,7 +242,11 @@ def transform_dataframe_with_saved_thresholds(
     for feature_name, config in thresholds.items():
         if feature_name not in df.columns:
             continue
-        if config.get("is_numeric"):
+        if config.get("method") == "semantic_port":
+            prefix = config["item_prefix"]
+            numeric = df[feature_name].cast(pl.Float64, strict=False).to_numpy().astype(np.float64, copy=True)
+            encoded_columns.append([f"{prefix}_{_map_single_port_value(float(v))}" for v in numeric])
+        elif config.get("is_numeric"):
             encoded_columns.append(_transform_single_numeric_column(df[feature_name], config))
         else:
             encoded_columns.append(_transform_single_categorical_column(df[feature_name], config))

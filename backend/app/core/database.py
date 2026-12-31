@@ -1,5 +1,5 @@
 from collections.abc import Generator
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from app.core.config import settings
@@ -35,3 +35,10 @@ def initialize_database_tables() -> None:
     from app.models import entities  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "ALTER TABLE mining_models ADD COLUMN IF NOT EXISTS "
+                "class_balanced_mining BOOLEAN NOT NULL DEFAULT FALSE"
+            )
+        )

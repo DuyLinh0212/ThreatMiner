@@ -32,6 +32,7 @@ import {
 } from "@/types/threatminer";
 import { EmptyStatePanel, KpiMetricCard } from "@/components/common/UiPrimitives";
 import { ConfusionMatrixHeatmap } from "@/components/evaluation/ConfusionMatrixHeatmap";
+import { KFoldValidationPanel } from "@/components/evaluation/KFoldValidationPanel";
 import {
   DownloadFileIcon,
   EvaluationNavIcon,
@@ -517,6 +518,12 @@ export default function EvaluationPage() {
               </tbody>
             </table>
           </div>
+
+          <KFoldValidationPanel
+            models={models}
+            selectedModelId={selectedModelId}
+            strategy={strategy}
+          />
         </>
       )}
     </div>

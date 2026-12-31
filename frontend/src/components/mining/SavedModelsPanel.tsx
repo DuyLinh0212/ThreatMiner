@@ -77,9 +77,20 @@ export function SavedModelsPanel({
                     </span>
                   </button>
                 </td>
-                <td className="py-3 pr-3 text-slate-300">
-                  {m.algorithm === "spark_fpgrowth" ? "Spark MLlib" : "MLxtend"} ·{" "}
-                  {m.discretization_method === "quantile" ? "Quantile" : "Equal Width"}
+                <td className="py-3 pr-3 text-slate-300 whitespace-nowrap">
+                  <span>
+                    {m.algorithm === "spark_fpgrowth"
+                      ? "Spark FP-Growth"
+                      : m.algorithm === "mlxtend_apriori"
+                        ? "MLxtend Apriori"
+                        : "MLxtend FP-Growth"}{" "}
+                    · {m.discretization_method === "quantile" ? "Quantile" : "Equal Width"}
+                  </span>
+                  {m.class_balanced_mining ? (
+                    <span className="ml-2 inline-flex items-center px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-400/35 text-[10px] text-sky-300 font-semibold">
+                      Class-Balanced
+                    </span>
+                  ) : null}
                 </td>
                 <td className="py-3 pr-3 tm-mono text-slate-300">
                   {formatPercentRatio(m.min_support, 1)} / {formatPercentRatio(m.min_confidence, 0)}

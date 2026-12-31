@@ -3,19 +3,28 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_database_session
 from app.core.enums import ConflictResolutionStrategy
-from app.models.entities import EvaluationRecord
+from app.models.entities import EvaluationRecord, KFoldValidationRecord
+from app.repositories.dataset_repository import get_dataset_by_id
 from app.repositories.evaluation_repository import (
     get_evaluation_by_id,
+    get_kfold_validation_by_id,
     list_evaluation_records,
+    list_kfold_validation_records,
 )
 from app.repositories.mining_repository import get_mining_model_by_id
 from app.schemas.evaluation_schemas import (
     BaselineComparisonItem,
     ClassMetricRow,
     EvaluationResponse,
+    FoldMetricItem,
+    KFoldValidationResponse,
     RunEvaluationRequest,
+    RunKFoldRequest,
 )
 from app.services.evaluation_service import evaluate_mining_model_on_test_split
+from app.services.kfold_validation_service import (
+    run_stratified_kfold_validation_for_model,
+)
 
 router = APIRouter(prefix="/api/evaluation", tags=["Evaluation"])
 
@@ -86,6 +95,71 @@ def get_evaluation_history(
 ) -> list[EvaluationResponse]:
     records = list_evaluation_records(session, mining_model_id=mining_model_id)
     return [_serialize_evaluation_record(r) for r in records]
+
+
+def _serialize_kfold_record(record: KFoldValidationRecord) -> KFoldValidationResponse:
+    model = record.mining_model
+    return KFoldValidationResponse(
+        id=record.id,
+        mining_model_id=record.mining_model_id,
+        model_name=model.name if model else f"Model #{record.mining_model_id}",
+        model_version=model.version if model else "v1.0",
+        algorithm=model.algorithm if model else "",
+        class_balanced_mining=bool(model.class_balanced_mining) if model else False,
+        n_splits=record.n_splits,
+        conflict_strategy=ConflictResolutionStrategy(record.conflict_strategy),
+        mean_accuracy=record.mean_accuracy,
+        std_accuracy=record.std_accuracy,
+        mean_precision=record.mean_precision,
+        std_precision=record.std_precision,
+        mean_recall=record.mean_recall,
+        std_recall=record.std_recall,
+        mean_f1_score=record.mean_f1_score,
+        std_f1_score=record.std_f1_score,
+        mean_macro_f1=record.mean_macro_f1,
+        std_macro_f1=record.std_macro_f1,
+        mean_fpr=record.mean_fpr,
+        std_fpr=record.std_fpr,
+        mean_coverage=record.mean_coverage,
+        std_coverage=record.std_coverage,
+        fold_metrics=[FoldMetricItem(**item) for item in (record.fold_metrics or [])],
+        duration_seconds=record.duration_seconds,
+        created_at=record.created_at,
+    )
+
+
+@router.post("/kfold", response_model=KFoldValidationResponse)
+def run_stratified_kfold_validation(
+    request: RunKFoldRequest,
+    session: Session = Depends(get_database_session),
+) -> KFoldValidationResponse:
+    if request.n_splits < 3 or request.n_splits > 10:
+        raise HTTPException(status_code=400, detail="n_splits must be between 3 and 10.")
+    model = get_mining_model_by_id(session, request.mining_model_id)
+    if not model:
+        raise HTTPException(status_code=404, detail="Mining model not found.")
+    dataset = get_dataset_by_id(session, model.dataset_id)
+    if not dataset:
+        raise HTTPException(status_code=404, detail="Dataset not found.")
+
+    record = run_stratified_kfold_validation_for_model(
+        session=session,
+        dataset=dataset,
+        model=model,
+        n_splits=request.n_splits,
+        conflict_strategy=request.conflict_strategy,
+    )
+    loaded = get_kfold_validation_by_id(session, record.id)
+    return _serialize_kfold_record(loaded or record)
+
+
+@router.get("/kfold", response_model=list[KFoldValidationResponse])
+def get_kfold_validation_history(
+    mining_model_id: int | None = Query(default=None),
+    session: Session = Depends(get_database_session),
+) -> list[KFoldValidationResponse]:
+    records = list_kfold_validation_records(session, mining_model_id=mining_model_id)
+    return [_serialize_kfold_record(r) for r in records]
 
 
 @router.get("/{evaluation_id}", response_model=EvaluationResponse)

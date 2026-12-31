@@ -1,33 +1,241 @@
 # ThreatMiner — Cybersecurity Pattern Mining & Network Anomaly Detection
 
-ThreatMiner is a full-stack cybersecurity analytics platform built for Association Rule Mining (FP-Growth) and network traffic anomaly detection on the **BCCC-CSE-CIC-IDS2018** dataset.
+**ThreatMiner** is a full-stack cybersecurity analytics and intrusion pattern discovery platform built to mine interpretable **Association Rules (`IF ... THEN ...`)** from large-scale network traffic telemetry (**BCCC-CSE-CIC-IDS2018**), rigorously validate generalization on held-out test splits and **Stratified K-Fold Cross-Validation**, benchmark against supervised ML baselines (**Decision Tree** & **Random Forest**), and analyze unseen uploaded network flow CSVs without data leakage.
 
-## Architecture
+---
 
-1. **Presentation Layer (`frontend/`)**: Next.js 15, React 19, TypeScript, Tailwind CSS, Recharts, custom SVG icon library, synchronized Vietnamese/English UI.
-2. **Application Layer (`backend/app/api/`)**: FastAPI REST API orchestrating dataset profiling, mining pipelines, test evaluation, CSV detection, and CSV/JSON/PDF report generation.
-3. **Processing Layer (`backend/app/services/`)**: PySpark 4 + Spark MLlib FP-Growth, Polars/Pandas, MLxtend FP-Growth, Scikit-learn Decision Tree & Random Forest baselines.
-4. **Storage Layer**: Local Parquet datasets + PostgreSQL 18 (`datasets`, `mining_jobs`, `mining_models`, `association_rules`, `evaluations`, `upload_jobs`, `detection_results`).
+## Key Capabilities
 
-## Quick Start
+### Module 1 — Dataset Explorer, Transaction Builder & Association Rule Mining
+- **Dataset Explorer (`/datasets`)**: Profiles `BCCC-CSE-CIC-IDS2018` via **PySpark 4.3 + Polars**, displaying record/feature counts, missing & infinite value ratios, traffic distribution across all 14 classes, Top 10 traffic classes, continuous feature histograms (`Flow Duration`, `Packet Rate`, `Flow Bytes/s`, `Mean Payload Size`, `Packet IAT Mean`, `Total Packets`), and AJAX-searchable feature statistics.
+- **Leakage-Free Transaction Builder (`/mining`)**:
+  - Interactive selection of network telemetry features.
+  - Configurable discretization (**Quantile**, **Equal Width**, plus **Semantic Service-Port Buckets** for `dst_port` preserving IANA service ports like `FTP21`, `SSH22`, `DNS53`, `HTTP80`, `HTTPS443`, `RDP3389`, `HTTP8080`).
+  - **Strict No-Leakage Guarantee**: Train/Test split happens *before* discretization; thresholds are fitted strictly on the **70% Train split** and frozen into PostgreSQL `mining_models` for reuse on Test and uploaded CSVs.
+- **Multi-Engine Pattern Mining (`/mining`)**:
+  - **Spark MLlib FP-Growth** (`pyspark.ml.fpm.FPGrowth`) for distributed big-data mining.
+  - **Python MLxtend FP-Growth** (`mlxtend.frequent_patterns.fpgrowth`).
+  - **Python MLxtend Apriori** (`mlxtend.frequent_patterns.apriori`) for direct algorithmic benchmarking.
+  - **Class-Balanced Rare-Attack Mining**: Per-class local frequent itemset discovery combined with global vectorized Support/Confidence/Lift scoring to surface rare-attack rules.
+  - Presets: **Conservative**, **Balanced**, **Exploratory**, and **Custom**.
+- **Association Rules Explorer & Attack Comparison (`/mining`)**:
+  - AJAX search/filter by attack class, network feature, attack-only toggle, live Support & Confidence sliders.
+  - Quick sort shortcuts: **Highest Lift**, **Most Items**, **Highest Confidence**.
+  - Interactive Support × Confidence × Lift scatter matrix, attack-group comparison chart/table, rule detail inspection modal, frozen threshold viewer, and **CSV / JSON / PDF** export.
 
-1. **Configure Environment**
-   - Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env.local`.
-2. **Start PostgreSQL 18**
-   ```powershell
-   .\scripts\start_postgres.ps1
-   ```
-3. **Download & Profile BCCC-CSE-CIC-IDS2018**
-   ```powershell
-   backend\.venv\Scripts\python.exe backend\scripts\download_dataset.py
-   ```
-4. **Seed Real Mining Models & Test Evaluations**
-   ```powershell
-   backend\.venv\Scripts\python.exe backend\scripts\seed_initial_models.py
-   ```
-5. **Start FastAPI Backend & Next.js Frontend**
-   ```powershell
-   .\scripts\start_backend.ps1
-   .\scripts\start_frontend.ps1
-   ```
-   Open `http://127.0.0.1:3000`.
+### Module 2 — New Data Evaluation, Baselines & Stratified K-Fold CV (`/evaluation`)
+- **Held-Out 30% Test Evaluation**: Transforms test flows using the model's frozen training thresholds **without `label` in the input transaction**.
+- **Rule Conflict Resolution & 3-Way Verdict Separation**:
+  - Configurable priority (`Confidence → Lift → Support`, `Lift → Confidence → Support`, or `Support → Confidence → Lift`).
+  - Explicitly distinguishes **`Predicted Attack`**, **`No Alert` (Benign)**, and **`Uncovered`** (never silently defaulting uncovered flows to Benign).
+- **Rich Diagnostics**: Accuracy, Attack Precision, Attack Recall, Attack F1, **Macro-F1**, False Positive Rate (FPR), Rule Coverage, interactive **Multi-Class Confusion Matrix Heatmap** (including `Uncovered` column), per-class metrics table, and cross-model benchmark table.
+- **Supervised ML Baselines**: Trains **Decision Tree** and **Random Forest** (`scikit-learn`) on the exact same 70/30 split and feature set for transparent comparison.
+- **Stratified K-Fold Cross-Validation**: Leakage-free K-Fold validation (`K = 3, 5, 10`) that re-fits discretization thresholds and re-mines rules independently inside every fold, reporting **`Mean ± Std`** across folds to quantify generalization stability.
+
+### Module 3 — CSV Upload, Schema Validation & Threat Detection (`/detection`)
+- **Strict Pre-Flight Schema Validation**: Checks file format (`.csv`), required model columns, numeric/categorical type mismatches, null/NaN/Infinity counts, and extra unsupported columns — halts safely with clear diagnostics if incompatible.
+- **Frozen Pipeline Reuse**: Applies the exact discretization thresholds saved in the selected Mining Model without re-fitting on uploaded CSV data.
+- **Unlabeled Inference Integrity**: When an uploaded CSV contains no ground-truth `label` column, the UI clearly runs in Unlabeled Inference Mode and intentionally omits Accuracy/Precision metrics.
+- **SOC Flow Forensic Inspection**: Filter flows via AJAX by Verdict, Attack Class, Triggered Rule, or Search; click any flow to inspect full metadata, conflict-resolved triggered rules (Support/Confidence/Lift), highlighted matching discretized items, and raw feature values.
+- **Real Unseen Test CSV Downloads**: Built-in 1-click download of unlabeled or labeled sample CSVs sampled directly from each model's held-out 30% test split.
+
+### Module 4 — Reports & Audit History (`/reports`)
+- Unified searchable and category-filterable history of Mining Models, Test Evaluations, and CSV Detection runs with 1-click **CSV**, **JSON**, and **ReportLab PDF** export.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    UI["Presentation Layer<br/>Next.js 15 · React 19 · TypeScript · Tailwind CSS · Recharts · Custom SVGs"]
+    API["Application Layer<br/>FastAPI REST API · Schema Validation · Conflict Resolution · ReportLab PDF"]
+    PROC["Processing Layer<br/>PySpark 4.3 · Spark MLlib FP-Growth · Polars · MLxtend (FP-Growth & Apriori) · Scikit-learn"]
+    DB["Storage Layer<br/>PostgreSQL 18 (8 Tables) · Local Parquet Dataset & Train/Test Splits · Upload/Export Storage"]
+
+    UI <-->|"AJAX REST JSON / Multipart CSV"| API
+    API <--> PROC
+    API <--> DB
+    PROC <--> DB
+```
+
+### Tech Stack
+| Layer | Technology | Role |
+| :--- | :--- | :--- |
+| **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS 4, Recharts | Responsive dark cybersecurity SOC dashboard (6 pages, VI/EN bilingual sync, custom SVG icons) |
+| **Backend API** | FastAPI, Uvicorn, Pydantic v2, ReportLab | REST API, CSV validation, rule matching orchestration, CSV/JSON/PDF report generation |
+| **Big Data & Mining** | PySpark 4.3 (Spark MLlib), Polars 2.2, Pandas, MLxtend, Scikit-learn | Parquet ETL, profiling, discretization, FP-Growth, Apriori, Stratified K-Fold CV, ML baselines |
+| **Database & Storage** | PostgreSQL 18, SQLAlchemy 2, Psycopg 3, Apache Parquet | Persistent metadata, versioned models, frozen thresholds, rules, evaluations, K-Fold runs, detections |
+
+---
+
+## Dataset — BCCC-CSE-CIC-IDS2018
+
+Sourced directly from HuggingFace [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://huggingface.co/datasets/init5iv3/BCCC-CSE-CIC-IDS2018) (`12` Parquet shards, `48.18M` total rows, `323` raw NTLFlowLyzer columns). ThreatMiner's ingestion script (`backend/scripts/download_dataset.py`) scans all 12 shards via remote Parquet columnar projection and builds a multi-class local Parquet dataset (`192,148` flows, `53` curated network features) preserving all **14 traffic classes**:
+
+`Benign` · `Bot` · `DoS_HULK` · `DoS_SlowHTTP` · `DoS_Golden_Eye` · `DoS_Slowloris` · `DDoS_LOIC_HTTP` · `DDoS_HOIC` · `Brute_Force_SSH` · `Brute_Force_FTP` · `Brute_Force_Web` · `Brute_Force_XSS` · `SQL_Injection` · `Infiltration`
+
+---
+
+## Experimental Results (Real Data — BCCC-CSE-CIC-IDS2018)
+
+### 1. Held-Out 30% Test Split Comparison (`57,645` Unseen Flows)
+
+| Model / Method | Engine & Mode | Rules | Mining Time | Accuracy | Attack F1 | Macro-F1 (14 cls) | FPR | Coverage |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **IDS2018 Spark Balanced** | Spark MLlib FP-Growth (3-bin Quantile) | 1,060 | 51.7 s | 79.01% | 84.57% | 54.03% | **3.00%** | 83.32% |
+| **IDS2018 Apriori Global** | MLxtend Apriori (3-bin Quantile) | 1,060 | 10.3 s | 79.01% | 84.57% | 54.03% | **3.00%** | 83.32% |
+| **IDS2018 Spark Conservative** | Spark MLlib FP-Growth (High Support) | 54 | 22.5 s | 48.56% | 48.52% | 29.41% | 8.96% | 56.57% |
+| **IDS2018 Exploratory EqualWidth** | Spark MLlib FP-Growth (Equal Width) | 571 | 28.9 s | **81.54%** | **94.65%** | 56.95% | 18.13% | **100.00%** |
+| **IDS2018 FP-Growth Semantic-Port** | Class-Balanced FP-Growth (4-bin + IANA Ports) | 948 | 9.0 s | 78.66% | 84.77% | **58.61%** | 4.50% | 83.30% |
+| **IDS2018 Apriori Semantic-Port** | Class-Balanced Apriori (4-bin + IANA Ports) | 948 | 8.7 s | 78.66% | 84.77% | **58.61%** | 4.50% | 83.30% |
+| **Baseline: Decision Tree** | Scikit-learn (`max_depth=12`, same split) | — | 4.6 s | 94.74% | 99.93% | 91.16% | 0.07% | 100.00% |
+| **Baseline: Random Forest** | Scikit-learn (`n_estimators=60`, same split) | — | 1.2 s | 94.74% | 99.93% | 83.36% | 0.03% | 100.00% |
+
+### 2. Stratified 5-Fold Cross-Validation Generalization (`Mean ± Std`)
+
+| Model Evaluated (Leakage-Free 5-Fold CV) | Accuracy | Attack F1 | Macro-F1 | FPR | Coverage |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **IDS2018 Spark Balanced (3-bin Quantile)** | `78.93% ± 0.24%` | `84.64% ± 0.10%` | `53.95% ± 0.18%` | `2.99% ± 0.09%` | `83.31% ± 0.00%` |
+| **IDS2018 Apriori Class-Balanced (3-bin)** | `78.39% ± 0.33%` | `84.44% ± 0.14%` | `53.57% ± 0.23%` | `4.81% ± 0.12%` | `83.31% ± 0.01%` |
+| **IDS2018 FP-Growth Semantic-Port (4-bin)** | `78.69% ± 0.08%` | `84.68% ± 0.07%` | `56.30% ± 2.95%` | `4.49% ± 0.06%` | `83.29% ± 0.01%` |
+
+### 3. Key Scientific Findings
+1. **FP-Growth vs. Apriori Equivalence**: Under identical discretized transactions and thresholds, **Apriori** and **FP-Growth** mine the exact same frequent itemsets and achieve identical Accuracy, Attack F1, and Macro-F1 — validating that Macro-F1 limits stem from data/discretization characteristics rather than FP-Growth vs. Apriori search strategy.
+2. **High Per-Class Accuracy on Distinct Network Attacks**: Semantic-Port Class-Balanced rules achieve **`91.0%–97.6%` F1-Score** across 8 distinct classes (`DDoS_HOIC 97.6%`, `Bot 96.3%`, `Benign 95.5%`, `DoS_HULK 95.4%`, `Brute_Force_SSH 94.7%`, `DDoS_LOIC_HTTP 92.0%`, `DoS_Slowloris 91.5%`, `DoS_Golden_Eye 91.0%`) and detect rare `Infiltration` (`66.7%` F1).
+3. **Why Macro-F1 Plateaus Around 58.6% on 14 Classes**:
+   - **Known CSE-CIC-IDS2018 Artifact (`DoS_SlowHTTP` vs `Brute_Force_FTP`)**: In the original dataset, both captures contain identical TCP Port-21 2-packet SYN→RST flows (`duration ≈ 2μs`, `fwd_init_win_bytes = 26883`, `handshake_state = 1`). High-confidence rule mining (`min_confidence ≥ 0.60`) honestly marks these 50/50 ambiguous flows as `Uncovered` instead of guessing.
+   - **Layer-7 Web Payloads (`Brute_Force_Web`, `Brute_Force_XSS`, `SQL_Injection`)**: Representing `< 0.3%` of traffic on Port 80, their malicious signatures live in HTTP payload strings rather than coarse Layer-3/4 flow bins.
+4. **Generalization Stability**: Extremely tight standard deviations (`±0.08%` Accuracy, `±0.07%` Attack F1 across 5 stratified folds) confirm zero overfitting and consistent out-of-sample reliability.
+
+---
+
+## PostgreSQL Database Schema
+
+| Table | Purpose |
+| :--- | :--- |
+| `datasets` | Dataset metadata, row/feature counts, missing/corrupt ratios, label distributions, feature statistics, and continuous histograms |
+| `mining_jobs` | Execution history, algorithm/preset parameters, train/test sizes, duration, and status |
+| `mining_models` | Versioned models storing selected features, frozen train discretization thresholds, item encoding map, input schema, and split paths |
+| `association_rules` | Mined rules (`antecedents`, `consequent_label`, `item_count`, `support`, `confidence`, `lift`, `conviction`, `match_count`) |
+| `evaluations` | Held-out 30% test metrics, per-class Precision/Recall/F1, multi-class Confusion Matrix, verdict split, and ML baseline comparisons |
+| `kfold_validations` | Stratified K-Fold Cross-Validation runs with per-fold metrics and `Mean ± Std` summaries |
+| `upload_jobs` | CSV upload history, strict schema validation diagnostics, summary counts, and optional labeled metrics |
+| `detection_results` | Per-flow verdicts (`predicted_attack`, `no_alert`, `uncovered`), winning rule, conflict trace, discretized items, and raw feature snapshots |
+
+---
+
+## Backend REST API Endpoints
+
+| Method | Endpoint | Description |
+| :---: | :--- | :--- |
+| `GET` | `/api/health` | Service health check |
+| `GET` | `/api/overview` | Aggregated dashboard KPIs, class distribution, evaluation trend, and recent runs |
+| `GET` | `/api/datasets` | List profiled datasets |
+| `GET` | `/api/datasets/{id}/stats` | Dataset profiling statistics, histograms, and AJAX-filtered feature metrics |
+| `POST` | `/api/datasets/profile-local` | Re-profile local Parquet dataset with PySpark |
+| `GET` | `/api/mining/presets` | Retrieve Conservative / Balanced / Exploratory presets |
+| `POST` | `/api/mining/run` | Execute leakage-free split, discretization, and FP-Growth / Apriori mining |
+| `GET` | `/api/mining/{model_id}/rules` | AJAX search, filter, sort (Lift / Confidence / Support / Items), and paginate rules |
+| `GET` | `/api/mining/{model_id}/compare-attacks` | Compare rule count, Lift, Confidence, and top features across attack groups |
+| `GET` | `/api/mining/{model_id}/export` | Export model rules as `csv`, `json`, or `pdf` |
+| `GET` / `DELETE` | `/api/models` · `/api/models/{id}` | List, inspect frozen thresholds, or delete saved Mining Models |
+| `POST` / `GET` | `/api/evaluation/run` · `/api/evaluation` · `/api/evaluation/{id}` | Run or inspect held-out 30% test evaluations and ML baseline comparisons |
+| `POST` / `GET` | `/api/evaluation/kfold` | Run or inspect leakage-free Stratified K-Fold Cross-Validation (`Mean ± Std`) |
+| `POST` / `GET` | `/api/detection/upload` · `/api/detection` · `/api/detection/{id}` | Upload & validate CSV, run frozen-threshold detection, list detection history |
+| `GET` | `/api/detection/{id}/flows` | AJAX filterable/paginated per-flow detection table with forensic detail payload |
+| `GET` | `/api/detection/sample-csv` | Download real unseen test flows CSV (unlabeled or labeled) for testing |
+| `GET` | `/api/reports` · `/api/reports/{report_id}/export` | Unified report history and `csv` / `json` / `pdf` export |
+
+---
+
+## Project Structure
+
+```text
+ThreatMiner/
+├── .agents/                    # Engineering governance rules & changelog (SYSTEM_FEATURES.md gitignored)
+├── backend/
+│   ├── app/
+│   │   ├── api/                # FastAPI route modules (overview, datasets, mining, evaluation, detection, reports)
+│   │   ├── core/               # Config (.env), Enums, SQLAlchemy DB, cybersecurity feature catalog
+│   │   ├── models/             # PostgreSQL ORM entities (8 tables)
+│   │   ├── repositories/       # Data access repositories
+│   │   ├── schemas/            # Pydantic request/response contracts
+│   │   └── services/           # PySpark manager, downloader, profiler, discretizer, FP-Growth/Apriori,
+│   │                           # class-balanced miner, rule matcher, baselines, K-Fold CV, CSV detection, PDF export
+│   ├── scripts/
+│   │   ├── download_dataset.py                 # Downloads & profiles BCCC-CSE-CIC-IDS2018 via HF Parquet API
+│   │   ├── seed_initial_models.py              # Seeds real Spark MLlib FP-Growth models, evaluations & CSV test
+│   │   └── run_apriori_and_kfold_experiments.py # Runs Apriori, Class-Balanced & Stratified 5-Fold CV benchmarks
+│   ├── requirements.txt
+│   └── .env.example
+├── frontend/
+│   ├── src/
+│   │   ├── app/                # 6 Next.js App Router pages (/, /datasets, /mining, /evaluation, /detection, /reports)
+│   │   ├── components/         # Custom SVG icons, DashboardShell, Mining/Evaluation/K-Fold/Detection UI modules
+│   │   ├── context/            # Synchronized VI/EN LanguageContext
+│   │   ├── lib/                # Typed AJAX API client, i18n dictionary, human-readable formatters
+│   │   └── types/              # Strict TypeScript enums & domain interfaces
+│   ├── package.json
+│   └── .env.example
+└── scripts/                    # PowerShell launch helpers (Postgres, FastAPI, Next.js)
+```
+
+---
+
+## Setup & Installation
+
+### Prerequisites
+- **Python 3.11–3.13** (`uv` recommended)
+- **Java JDK 17** (required for PySpark 4.x)
+- **PostgreSQL 16–18**
+- **Node.js 20+** and **npm**
+
+### 1. Clone & Configure Environment
+```powershell
+git clone https://github.com/DuyLinh0212/ThreatMiner.git
+cd ThreatMiner
+Copy-Item backend\.env.example backend\.env
+Copy-Item frontend\.env.example frontend\.env.local
+```
+Update `DATABASE_URL` and `JAVA_HOME` in `backend/.env` to match your local PostgreSQL and JDK 17 installation.
+
+### 2. Install Backend & Frontend Dependencies
+```powershell
+# Backend
+uv venv backend\.venv --python 3.13
+uv pip install --python backend\.venv\Scripts\python.exe -r backend\requirements.txt
+
+# Frontend
+Set-Location frontend
+npm install
+npm run build
+Set-Location ..
+```
+
+### 3. Start PostgreSQL, Download Dataset & Run Initial Experiments
+```powershell
+# Start PostgreSQL (or use your local PostgreSQL service)
+.\scripts\start_postgres.ps1
+
+# Download BCCC-CSE-CIC-IDS2018 parquet shards & profile via PySpark
+backend\.venv\Scripts\python.exe backend\scripts\download_dataset.py
+
+# Train initial Spark MLlib FP-Growth models, 70/30 evaluations, and sample CSV detection
+backend\.venv\Scripts\python.exe backend\scripts\seed_initial_models.py
+
+# (Optional) Run Apriori, Class-Balanced & Stratified 5-Fold Cross-Validation benchmarks
+backend\.venv\Scripts\python.exe backend\scripts\run_apriori_and_kfold_experiments.py
+```
+
+### 4. Launch Backend & Dashboard
+```powershell
+.\scripts\start_backend.ps1    # FastAPI on http://127.0.0.1:8000 (Swagger at /docs)
+.\scripts\start_frontend.ps1   # Next.js on http://127.0.0.1:3000
+```
+
+---
+
+## Citation & Dataset Credit
+- **BCCC-CSE-CIC-IDS2018**: Shafi, M., Lashkari, A. H., & Roudsari, A. H. (2025). *Toward Generating a Large Scale Intrusion Detection Dataset and Intruders Behavioral Profiling Using Network and Transportation Layers Traffic Flow Analyzer (NTLFlowLyzer)*. Journal of Network and Systems Management, Springer.
+- **HuggingFace Parquet Mirror**: [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://huggingface.co/datasets/init5iv3/BCCC-CSE-CIC-IDS2018) (MIT License).

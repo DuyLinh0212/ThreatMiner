@@ -3,6 +3,7 @@ from pathlib import Path
 import time
 import pandas as pd
 import polars as pl
+from mlxtend.frequent_patterns import apriori as mlxtend_apriori
 from mlxtend.frequent_patterns import association_rules as mlxtend_association_rules
 from mlxtend.frequent_patterns import fpgrowth as mlxtend_fpgrowth
 from mlxtend.preprocessing import TransactionEncoder
@@ -21,6 +22,7 @@ from app.repositories.mining_repository import (
     update_mining_job_record,
 )
 from app.schemas.mining_schemas import RunMiningRequest
+from app.services.class_balanced_miner import mine_class_balanced_rules_from_transactions
 from app.services.discretizer_service import (
     fit_discretization_thresholds_on_train,
     transform_dataframe_with_saved_thresholds,
@@ -149,7 +151,7 @@ def _mine_rules_with_spark_fpgrowth(
     return _assign_rule_codes_and_cap(extracted)
 
 
-def _mine_rules_with_mlxtend_fpgrowth(
+def _mine_rules_with_mlxtend_engine(
     transactions: list[list[str]],
     item_encoding_map: dict[str, dict],
     min_support: float,
@@ -157,18 +159,28 @@ def _mine_rules_with_mlxtend_fpgrowth(
     min_lift: float,
     max_rule_length: int,
     include_benign_rules: bool,
+    use_apriori: bool = False,
 ) -> list[dict]:
     total_tx = max(len(transactions), 1)
     encoder = TransactionEncoder()
     encoded_bool = encoder.fit(transactions).transform(transactions)
     encoded_df = pd.DataFrame(encoded_bool, columns=encoder.columns_)
 
-    freq_sets = mlxtend_fpgrowth(
-        encoded_df,
-        min_support=min_support,
-        use_colnames=True,
-        max_len=max_rule_length,
-    )
+    if use_apriori:
+        freq_sets = mlxtend_apriori(
+            encoded_df,
+            min_support=min_support,
+            use_colnames=True,
+            max_len=max_rule_length,
+            low_memory=True,
+        )
+    else:
+        freq_sets = mlxtend_fpgrowth(
+            encoded_df,
+            min_support=min_support,
+            use_colnames=True,
+            max_len=max_rule_length,
+        )
     if freq_sets.empty:
         return []
 
@@ -231,22 +243,69 @@ def _assign_rule_codes_and_cap(rules: list[dict], max_rules: int = 1500) -> list
     return capped
 
 
+def mine_rules_with_algorithm(
+    algorithm: AlgorithmType,
+    transactions: list[list[str]],
+    item_encoding_map: dict[str, dict],
+    min_support: float,
+    min_confidence: float,
+    min_lift: float,
+    max_rule_length: int,
+    include_benign_rules: bool,
+    class_balanced_mining: bool = False,
+) -> list[dict]:
+    if class_balanced_mining:
+        return mine_class_balanced_rules_from_transactions(
+            transactions=transactions,
+            item_encoding_map=item_encoding_map,
+            algorithm=algorithm,
+            min_support=min_support,
+            min_confidence=min_confidence,
+            min_lift=min_lift,
+            max_rule_length=max_rule_length,
+            include_benign_rules=include_benign_rules,
+        )
+
+    if algorithm == AlgorithmType.MLXTEND_APRIORI:
+        return _mine_rules_with_mlxtend_engine(
+            transactions=transactions,
+            item_encoding_map=item_encoding_map,
+            min_support=min_support,
+            min_confidence=min_confidence,
+            min_lift=min_lift,
+            max_rule_length=max_rule_length,
+            include_benign_rules=include_benign_rules,
+            use_apriori=True,
+        )
+    if algorithm == AlgorithmType.MLXTEND_FPGROWTH:
+        return _mine_rules_with_mlxtend_engine(
+            transactions=transactions,
+            item_encoding_map=item_encoding_map,
+            min_support=min_support,
+            min_confidence=min_confidence,
+            min_lift=min_lift,
+            max_rule_length=max_rule_length,
+            include_benign_rules=include_benign_rules,
+            use_apriori=False,
+        )
+    return _mine_rules_with_spark_fpgrowth(
+        transactions=transactions,
+        item_encoding_map=item_encoding_map,
+        min_support=min_support,
+        min_confidence=min_confidence,
+        min_lift=min_lift,
+        max_rule_length=max_rule_length,
+        include_benign_rules=include_benign_rules,
+    )
+
+
 def _run_selected_mining_engine(
     request: RunMiningRequest,
     transactions: list[list[str]],
     item_encoding_map: dict[str, dict],
 ) -> list[dict]:
-    if request.algorithm == AlgorithmType.MLXTEND_FPGROWTH:
-        return _mine_rules_with_mlxtend_fpgrowth(
-            transactions=transactions,
-            item_encoding_map=item_encoding_map,
-            min_support=request.min_support,
-            min_confidence=request.min_confidence,
-            min_lift=request.min_lift,
-            max_rule_length=request.max_rule_length,
-            include_benign_rules=request.include_benign_rules,
-        )
-    return _mine_rules_with_spark_fpgrowth(
+    return mine_rules_with_algorithm(
+        algorithm=request.algorithm,
         transactions=transactions,
         item_encoding_map=item_encoding_map,
         min_support=request.min_support,
@@ -254,6 +313,7 @@ def _run_selected_mining_engine(
         min_lift=request.min_lift,
         max_rule_length=request.max_rule_length,
         include_benign_rules=request.include_benign_rules,
+        class_balanced_mining=request.class_balanced_mining,
     )
 
 
@@ -309,6 +369,7 @@ def _build_model_persistence_payload(
         "min_confidence": request.min_confidence,
         "min_lift": request.min_lift,
         "max_rule_length": request.max_rule_length,
+        "class_balanced_mining": request.class_balanced_mining,
         "selected_features": list(thresholds.keys()),
         "discretization_thresholds": thresholds,
         "item_encoding_map": item_encoding_map,
