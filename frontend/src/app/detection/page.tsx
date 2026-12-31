@@ -20,6 +20,7 @@ import {
   getSavedMiningModels,
   uploadCsvForThreatDetection,
 } from "@/lib/apiClient";
+import { DARK_CHART_TOOLTIP_PROPS } from "@/lib/chartTheme";
 import {
   formatIntegerCount,
   formatPercentRatio,
@@ -500,14 +501,7 @@ export default function CsvDetectionPage() {
                             width={118}
                             tick={{ fill: "#CBD5E1", fontSize: 11 }}
                           />
-                          <Tooltip
-                            contentStyle={{
-                              backgroundColor: "#0F172A",
-                              border: "1px solid #253559",
-                              borderRadius: "10px",
-                              fontSize: "12px",
-                            }}
-                          />
+                          <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                           <Bar dataKey="count" radius={[0, 6, 6, 0]}>
                             {attackChartData.map((entry, idx) => (
                               <Cell

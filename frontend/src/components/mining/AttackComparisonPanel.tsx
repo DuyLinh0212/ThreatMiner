@@ -13,6 +13,7 @@ import {
 } from "recharts";
 import { useLanguage } from "@/context/LanguageContext";
 import { compareRulesAcrossAttackGroups } from "@/lib/apiClient";
+import { DARK_CHART_TOOLTIP_PROPS } from "@/lib/chartTheme";
 import {
   formatPercentRatio,
   formatReadableFeatureName,
@@ -62,14 +63,7 @@ export function AttackComparisonPanel({ modelId }: { modelId: number | null }) {
               <CartesianGrid stroke="#1E2B48" strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="attack" tick={{ fill: "#CBD5E1", fontSize: 11 }} />
               <YAxis tick={{ fill: "#94A3B8", fontSize: 11 }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "#0F172A",
-                  border: "1px solid #253559",
-                  borderRadius: "10px",
-                  fontSize: "12px",
-                }}
-              />
+              <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
               <Legend wrapperStyle={{ fontSize: "12px" }} />
               <Bar dataKey="maxLift" name={t.mining.maxLift} fill="#6366F1" radius={[6, 6, 0, 0]} />
               <Bar dataKey="avgLift" name={t.mining.avgLift} fill="#38BDF8" radius={[6, 6, 0, 0]} />

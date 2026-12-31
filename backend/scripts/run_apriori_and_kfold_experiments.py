@@ -39,7 +39,7 @@ def run_apriori_and_kfold_benchmark() -> None:
 
         experiments = [
             (
-                "IDS2018 Apriori Global",
+                "Apriori (Python) — Toàn cục (Đối chứng FP-Growth)",
                 AlgorithmType.MLXTEND_APRIORI,
                 False,
                 0.015,
@@ -48,7 +48,7 @@ def run_apriori_and_kfold_benchmark() -> None:
                 4,
             ),
             (
-                "IDS2018 Apriori Class-Balanced",
+                "Apriori (Python) — Cân bằng lớp hiếm (3 khoảng)",
                 AlgorithmType.MLXTEND_APRIORI,
                 True,
                 0.015,
@@ -57,7 +57,7 @@ def run_apriori_and_kfold_benchmark() -> None:
                 4,
             ),
             (
-                "IDS2018 FP-Growth Class-Balanced",
+                "FP-Growth (Python) — Cân bằng lớp hiếm (3 khoảng)",
                 AlgorithmType.MLXTEND_FPGROWTH,
                 True,
                 0.015,
@@ -117,9 +117,9 @@ def run_apriori_and_kfold_benchmark() -> None:
 
         existing_kf_models = {k.mining_model_id for k in list_kfold_validation_records(session)}
         for target_name in [
-            "IDS2018 Spark Balanced",
-            "IDS2018 Apriori Class-Balanced",
-            "IDS2018 FP-Growth Class-Balanced",
+            "FP-Growth (Spark) — Cân bằng (Mặc định)",
+            "Apriori (Python) — Cân bằng lớp hiếm (3 khoảng)",
+            "FP-Growth (Python) — Cân bằng lớp hiếm (3 khoảng)",
         ]:
             model = created_by_name.get(target_name)
             if not model or model.id in existing_kf_models:

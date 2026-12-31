@@ -19,6 +19,7 @@ import {
   getSavedMiningModels,
   runModelEvaluationOnTest,
 } from "@/lib/apiClient";
+import { DARK_CHART_TOOLTIP_PROPS } from "@/lib/chartTheme";
 import {
   formatIntegerCount,
   formatPercentRatio,
@@ -367,14 +368,7 @@ export default function EvaluationPage() {
                       width={86}
                       tick={{ fill: "#CBD5E1", fontSize: 11 }}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#0F172A",
-                        border: "1px solid #253559",
-                        borderRadius: "10px",
-                        fontSize: "12px",
-                      }}
-                    />
+                    <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                     <Bar dataKey="value" radius={[0, 6, 6, 0]} isAnimationActive={false}>
                       {summaryBarData.map((entry) => (
                         <Cell key={entry.metric} fill={entry.color} />
@@ -444,14 +438,7 @@ export default function EvaluationPage() {
                       <CartesianGrid stroke="#1E2B48" strokeDasharray="3 3" vertical={false} />
                       <XAxis dataKey="name" tick={{ fill: "#CBD5E1", fontSize: 11 }} />
                       <YAxis domain={[0, 100]} tick={{ fill: "#94A3B8", fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "#0F172A",
-                          border: "1px solid #253559",
-                          borderRadius: "10px",
-                          fontSize: "12px",
-                        }}
-                      />
+                      <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                       <Legend wrapperStyle={{ fontSize: "12px" }} />
                       <Bar dataKey="accuracy" name="Accuracy (%)" fill="#10B981" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                       <Bar dataKey="f1" name="Attack F1 (%)" fill="#6366F1" radius={[5, 5, 0, 0]} isAnimationActive={false} />

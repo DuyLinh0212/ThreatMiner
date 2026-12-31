@@ -6,8 +6,9 @@
 
 ## Key Capabilities
 
-### Module 1 — Dataset Explorer, Transaction Builder & Association Rule Mining
+### Module 1 — Dataset Explorer, Threat Glossary, Transaction Builder & Association Rule Mining
 - **Dataset Explorer (`/datasets`)**: Profiles `BCCC-CSE-CIC-IDS2018` via **PySpark 4.3 + Polars**, displaying record/feature counts, missing & infinite value ratios, traffic distribution across all 14 classes, Top 10 traffic classes, continuous feature histograms (`Flow Duration`, `Packet Rate`, `Flow Bytes/s`, `Mean Payload Size`, `Packet IAT Mean`, `Total Packets`), and AJAX-searchable feature statistics.
+- **Labels & Features Glossary (`/glossary`)**: Interactive bilingual (VI/EN) SOC knowledge base explaining all **14 traffic labels** (e.g., `DoS_Golden_Eye`, `DoS_HULK`, `DoS_Slowloris`, `DDoS_HOIC`, `Bot`, `SQL_Injection`, `Infiltration`, `Benign`) with plain-language mechanisms, network telemetry signatures, common target ports, SOC mitigations, and live PostgreSQL record counts/shares — plus **15 core network features** with live min/median/max/distinct statistics and detection roles, powered by AJAX filtering (`GET /api/knowledge/glossary`).
 - **Leakage-Free Transaction Builder (`/mining`)**:
   - Interactive selection of network telemetry features.
   - Configurable discretization (**Quantile**, **Equal Width**, plus **Semantic Service-Port Buckets** for `dst_port` preserving IANA service ports like `FTP21`, `SSH22`, `DNS53`, `HTTP80`, `HTTPS443`, `RDP3389`, `HTTP8080`).
@@ -62,7 +63,7 @@ flowchart TD
 ### Tech Stack
 | Layer | Technology | Role |
 | :--- | :--- | :--- |
-| **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS 4, Recharts | Responsive dark cybersecurity SOC dashboard (6 pages, VI/EN bilingual sync, custom SVG icons) |
+| **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS 4, Recharts | Responsive dark cybersecurity SOC dashboard (7 pages, VI/EN bilingual sync, custom SVG icons) |
 | **Backend API** | FastAPI, Uvicorn, Pydantic v2, ReportLab | REST API, CSV validation, rule matching orchestration, CSV/JSON/PDF report generation |
 | **Big Data & Mining** | PySpark 4.3 (Spark MLlib), Polars 2.2, Pandas, MLxtend, Scikit-learn | Parquet ETL, profiling, discretization, FP-Growth, Apriori, Stratified K-Fold CV, ML baselines |
 | **Database & Storage** | PostgreSQL 18, SQLAlchemy 2, Psycopg 3, Apache Parquet | Persistent metadata, versioned models, frozen thresholds, rules, evaluations, K-Fold runs, detections |
@@ -141,6 +142,7 @@ Sourced directly from HuggingFace [`init5iv3/BCCC-CSE-CIC-IDS2018`](https://hugg
 | `GET` | `/api/datasets` | List profiled datasets |
 | `GET` | `/api/datasets/{id}/stats` | Dataset profiling statistics, histograms, and AJAX-filtered feature metrics |
 | `POST` | `/api/datasets/profile-local` | Re-profile local Parquet dataset with PySpark |
+| `GET` | `/api/knowledge/glossary` | Bilingual threat label (14 classes) & network feature (15 attributes) glossary enriched with live PostgreSQL stats |
 | `GET` | `/api/mining/presets` | Retrieve Conservative / Balanced / Exploratory presets |
 | `POST` | `/api/mining/run` | Execute leakage-free split, discretization, and FP-Growth / Apriori mining |
 | `GET` | `/api/mining/{model_id}/rules` | AJAX search, filter, sort (Lift / Confidence / Support / Items), and paginate rules |
@@ -163,22 +165,25 @@ ThreatMiner/
 ├── .agents/                    # Engineering governance rules & changelog (SYSTEM_FEATURES.md gitignored)
 ├── backend/
 │   ├── app/
-│   │   ├── api/                # FastAPI route modules (overview, datasets, mining, evaluation, detection, reports)
-│   │   ├── core/               # Config (.env), Enums, SQLAlchemy DB, cybersecurity feature catalog
+│   │   ├── api/                # FastAPI route modules (overview, datasets, knowledge, mining, evaluation, detection, reports)
+│   │   ├── core/               # Config (.env), Enums, SQLAlchemy DB, cybersecurity feature & glossary catalogs
 │   │   ├── models/             # PostgreSQL ORM entities (8 tables)
 │   │   ├── repositories/       # Data access repositories
 │   │   ├── schemas/            # Pydantic request/response contracts
 │   │   └── services/           # PySpark manager, downloader, profiler, discretizer, FP-Growth/Apriori,
-│   │                           # class-balanced miner, rule matcher, baselines, K-Fold CV, CSV detection, PDF export
+│   │                           # class-balanced miner, CBA pruner, CMAR rule matcher, hybrid fallback,
+│   │                           # baselines, K-Fold CV, CSV detection, PDF export
 │   ├── scripts/
-│   │   ├── download_dataset.py                 # Downloads & profiles BCCC-CSE-CIC-IDS2018 via HF Parquet API
-│   │   ├── seed_initial_models.py              # Seeds real Spark MLlib FP-Growth models, evaluations & CSV test
-│   │   └── run_apriori_and_kfold_experiments.py # Runs Apriori, Class-Balanced & Stratified 5-Fold CV benchmarks
+│   │   ├── download_dataset.py                  # Downloads & profiles BCCC-CSE-CIC-IDS2018 via HF Parquet API
+│   │   ├── seed_initial_models.py               # Seeds real Spark MLlib FP-Growth models, evaluations & CSV test
+│   │   ├── run_apriori_and_kfold_experiments.py # Runs Apriori, Class-Balanced & Stratified 5-Fold CV benchmarks
+│   │   ├── run_advanced_rule_benchmarks.py      # Runs Package 1 (CBA+CMAR) & Package 2 (Hybrid SOC) benchmarks
+│   │   └── generate_and_test_stealth_csvs.py    # Generates & audits 4 hard-to-detect stealth CSV stress tests
 │   ├── requirements.txt
 │   └── .env.example
 ├── frontend/
 │   ├── src/
-│   │   ├── app/                # 6 Next.js App Router pages (/, /datasets, /mining, /evaluation, /detection, /reports)
+│   │   ├── app/                # 7 Next.js App Router pages (/, /datasets, /glossary, /mining, /evaluation, /detection, /reports)
 │   │   ├── components/         # Custom SVG icons, DashboardShell, Mining/Evaluation/K-Fold/Detection UI modules
 │   │   ├── context/            # Synchronized VI/EN LanguageContext
 │   │   ├── lib/                # Typed AJAX API client, i18n dictionary, human-readable formatters

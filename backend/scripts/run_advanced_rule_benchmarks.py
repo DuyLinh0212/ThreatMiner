@@ -56,7 +56,7 @@ def run_package1_and_package2_benchmarks() -> None:
         existing = {m.name: m for m in list_mining_models(session)}
 
         # Package 1: Pure Association Rules (Supervised Tree + Class-Balanced + CBA Pruning + CMAR Voting)
-        p1_name = "IDS2018 Pure CBA+CMAR (Supervised)"
+        p1_name = "FP-Growth + CBA/CMAR — Thuần luật tối ưu (55 luật)"
         if p1_name not in existing:
             print(f"[Package 1] Mining '{p1_name}'...", flush=True)
             req_p1 = RunMiningRequest(
@@ -117,7 +117,7 @@ def run_package1_and_package2_benchmarks() -> None:
             p1_model = existing[p1_name]
 
         # Package 2: Two-Stage Hierarchical Mining + Hybrid SOC ML Fallback
-        p2_name = "IDS2018 Two-Stage Hybrid SOC"
+        p2_name = "Hybrid SOC 2 tầng — Khuyên dùng (47 luật + ML Fallback)"
         if p2_name not in existing:
             print(f"[Package 2] Mining '{p2_name}'...", flush=True)
             req_p2 = RunMiningRequest(

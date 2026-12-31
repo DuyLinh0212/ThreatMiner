@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes_datasets import router as datasets_router
 from app.api.routes_detection import router as detection_router
 from app.api.routes_evaluation import router as evaluation_router
+from app.api.routes_knowledge import router as knowledge_router
 from app.api.routes_mining import router as mining_router
 from app.api.routes_overview import router as overview_router
 from app.api.routes_reports import router as reports_router
@@ -37,6 +38,7 @@ def create_threatminer_application() -> FastAPI:
 
     app.include_router(overview_router)
     app.include_router(datasets_router)
+    app.include_router(knowledge_router)
     app.include_router(mining_router)
     app.include_router(evaluation_router)
     app.include_router(detection_router)

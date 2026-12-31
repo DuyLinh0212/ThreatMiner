@@ -55,6 +55,80 @@ export enum SortDirection {
   DESC = "desc",
 }
 
+export enum AttackCategory {
+  NORMAL = "normal",
+  DOS = "dos",
+  DDOS = "ddos",
+  BRUTE_FORCE = "brute_force",
+  WEB_ATTACK = "web_attack",
+  BOTNET = "botnet",
+  INFILTRATION = "infiltration",
+}
+
+export enum SeverityLevel {
+  NORMAL = "normal",
+  MEDIUM = "medium",
+  HIGH = "high",
+  CRITICAL = "critical",
+}
+
+export enum FeatureGroup {
+  PROTOCOL_PORT = "protocol_port",
+  FLOW_TIMING = "flow_timing",
+  TRAFFIC_RATE = "traffic_rate",
+  PAYLOAD_VOLUME = "payload_volume",
+  TCP_FLAGS = "tcp_flags",
+}
+
+export enum GlossaryTabMode {
+  LABELS = "labels",
+  FEATURES = "features",
+}
+
+export interface GlossaryLocalizedLabelCopy {
+  title: string;
+  summary: string;
+  signature: string;
+  mitigation: string;
+}
+
+export interface GlossaryLabelItem {
+  label: string;
+  category: AttackCategory;
+  severity: SeverityLevel;
+  common_ports: string[];
+  vi: GlossaryLocalizedLabelCopy;
+  en: GlossaryLocalizedLabelCopy;
+  record_count: number;
+  percentage: number;
+}
+
+export interface GlossaryLocalizedFeatureCopy {
+  title: string;
+  description: string;
+  detection_role: string;
+}
+
+export interface GlossaryFeatureItem {
+  name: string;
+  group: FeatureGroup;
+  vi: GlossaryLocalizedFeatureCopy;
+  en: GlossaryLocalizedFeatureCopy;
+  unit: string;
+  is_numeric: boolean;
+  min_value: number | null;
+  max_value: number | null;
+  median_value: number | null;
+  distinct_count: number | null;
+}
+
+export interface GlossaryResponse {
+  dataset_name: string;
+  total_records: number;
+  labels: GlossaryLabelItem[];
+  features: GlossaryFeatureItem[];
+}
+
 export interface DatasetSummary {
   id: number;
   slug: string;

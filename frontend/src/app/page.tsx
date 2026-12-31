@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { useLanguage } from "@/context/LanguageContext";
 import { getDashboardOverview } from "@/lib/apiClient";
+import { DARK_CHART_TOOLTIP_PROPS } from "@/lib/chartTheme";
 import {
   formatIntegerCount,
   formatIsoTimestamp,
@@ -199,14 +200,7 @@ export default function OverviewPage() {
                     tick={{ fill: "#94A3B8", fontSize: 11 }}
                   />
                   <YAxis domain={[0, 100]} tick={{ fill: "#94A3B8", fontSize: 11 }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0F172A",
-                      border: "1px solid #253559",
-                      borderRadius: "10px",
-                      fontSize: "12px",
-                    }}
-                  />
+                  <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                   <Area type="monotone" dataKey="f1_score" name="F1-Score (%)" stroke="#6366F1" fill="url(#f1Fill)" strokeWidth={2.2} />
                   <Area type="monotone" dataKey="accuracy" name="Accuracy (%)" stroke="#38BDF8" fill="transparent" strokeWidth={2} />
                   <Area type="monotone" dataKey="coverage" name="Coverage (%)" stroke="#10B981" fill="url(#covFill)" strokeWidth={2} />
@@ -256,14 +250,7 @@ export default function OverviewPage() {
                         />
                       ))}
                     </Pie>
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#0F172A",
-                        border: "1px solid #253559",
-                        borderRadius: "10px",
-                        fontSize: "12px",
-                      }}
-                    />
+                    <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                   </PieChart>
                 </ResponsiveContainer>
               </div>

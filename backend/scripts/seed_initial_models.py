@@ -42,7 +42,7 @@ def seed_real_models_and_evaluations() -> None:
 
         preset_runs = [
             (
-                "IDS2018 Spark Balanced",
+                "FP-Growth (Spark) — Cân bằng (Mặc định)",
                 MiningPreset.BALANCED,
                 AlgorithmType.SPARK_FPGROWTH,
                 DiscretizationMethod.QUANTILE,
@@ -52,7 +52,7 @@ def seed_real_models_and_evaluations() -> None:
                 4,
             ),
             (
-                "IDS2018 Spark Conservative",
+                "FP-Growth (Spark) — Chặt chẽ (Ít luật phổ biến)",
                 MiningPreset.CONSERVATIVE,
                 AlgorithmType.SPARK_FPGROWTH,
                 DiscretizationMethod.QUANTILE,
@@ -62,7 +62,7 @@ def seed_real_models_and_evaluations() -> None:
                 3,
             ),
             (
-                "IDS2018 Exploratory EqualWidth",
+                "FP-Growth (Spark) — Mở rộng (Chia đều Equal Width)",
                 MiningPreset.EXPLORATORY,
                 AlgorithmType.SPARK_FPGROWTH,
                 DiscretizationMethod.EQUAL_WIDTH,

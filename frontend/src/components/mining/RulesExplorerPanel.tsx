@@ -16,6 +16,7 @@ import {
   getAssociationRulesByModel,
   getModelRulesExportUrl,
 } from "@/lib/apiClient";
+import { DARK_CHART_TOOLTIP_PROPS } from "@/lib/chartTheme";
 import {
   formatIntegerCount,
   formatPercentRatio,
@@ -302,15 +303,7 @@ export function RulesExplorerPanel({ modelId }: { modelId: number | null }) {
                   tick={{ fill: "#94A3B8", fontSize: 11 }}
                 />
                 <ZAxis type="number" dataKey="lift" range={[45, 280]} name="Lift" />
-                <Tooltip
-                  cursor={{ strokeDasharray: "3 3" }}
-                  contentStyle={{
-                    backgroundColor: "#0F172A",
-                    border: "1px solid #253559",
-                    borderRadius: "10px",
-                    fontSize: "12px",
-                  }}
-                />
+                <Tooltip cursor={{ strokeDasharray: "3 3" }} {...DARK_CHART_TOOLTIP_PROPS} />
                 <Scatter data={scatterPoints} fill="#7C5CFF" fillOpacity={0.78} />
               </ScatterChart>
             </ResponsiveContainer>

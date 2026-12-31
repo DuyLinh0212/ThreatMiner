@@ -16,6 +16,7 @@ import {
   getKFoldValidationHistory,
   runStratifiedKFoldValidation,
 } from "@/lib/apiClient";
+import { DARK_CHART_TOOLTIP_PROPS } from "@/lib/chartTheme";
 import { formatIntegerCount, formatPercentRatio } from "@/lib/formatters";
 import {
   ConflictResolutionStrategy,
@@ -186,14 +187,7 @@ export function KFoldValidationPanel({
                   <CartesianGrid stroke="#1E2B48" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="fold" tick={{ fill: "#CBD5E1", fontSize: 11 }} />
                   <YAxis domain={[0, 100]} tick={{ fill: "#94A3B8", fontSize: 11 }} />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: "#0F172A",
-                      border: "1px solid #253559",
-                      borderRadius: "10px",
-                      fontSize: "12px",
-                    }}
-                  />
+                  <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                   <Legend wrapperStyle={{ fontSize: "11px" }} />
                   <Line type="monotone" dataKey="accuracy" name="Accuracy (%)" stroke="#10B981" strokeWidth={2} isAnimationActive={false} />
                   <Line type="monotone" dataKey="attackF1" name="Attack F1 (%)" stroke="#6366F1" strokeWidth={2} isAnimationActive={false} />

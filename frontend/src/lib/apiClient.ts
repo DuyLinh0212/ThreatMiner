@@ -1,5 +1,6 @@
 import {
   AssociationRuleListResponse,
+  AttackCategory,
   AttackGroupComparisonResponse,
   ConflictResolutionStrategy,
   DatasetStatsResponse,
@@ -7,6 +8,8 @@ import {
   DetectionFlowListResponse,
   DetectionVerdict,
   EvaluationItem,
+  FeatureGroup,
+  GlossaryResponse,
   KFoldValidationItem,
   MiningModelDetail,
   MiningModelSummary,
@@ -17,6 +20,7 @@ import {
   ReportHistoryItem,
   RuleSortField,
   RunMiningPayload,
+  SeverityLevel,
   SortDirection,
   UploadDetectionSummary,
 } from "@/types/threatminer";
@@ -254,4 +258,19 @@ export function getSampleTestCsvUrl(modelId: number, includeLabel: boolean): str
   return buildApiDownloadUrl(
     `/api/detection/sample-csv?model_id=${modelId}&rows=1500&include_label=${includeLabel}`
   );
+}
+
+export function getThreatGlossaryCatalog(params?: {
+  category?: AttackCategory;
+  severity?: SeverityLevel;
+  featureGroup?: FeatureGroup;
+  search?: string;
+}): Promise<GlossaryResponse> {
+  const query = new URLSearchParams();
+  if (params?.category) query.set("category", params.category);
+  if (params?.severity) query.set("severity", params.severity);
+  if (params?.featureGroup) query.set("feature_group", params.featureGroup);
+  if (params?.search) query.set("search", params.search);
+  const qs = query.toString();
+  return fetchJsonFromApi<GlossaryResponse>(`/api/knowledge/glossary${qs ? `?${qs}` : ""}`);
 }

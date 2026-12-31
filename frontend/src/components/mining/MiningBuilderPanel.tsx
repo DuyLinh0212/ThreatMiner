@@ -20,12 +20,51 @@ interface MiningBuilderPanelProps {
   onModelCreated: (model: MiningModelSummary) => void;
 }
 
+function buildSuggestedModelName(
+  algorithm: AlgorithmType,
+  preset: MiningPreset,
+  classBalanced: boolean,
+  enableCba: boolean,
+  twoStage: boolean,
+  locale: "vi" | "en"
+): string {
+  const algoLabel =
+    algorithm === AlgorithmType.SPARK_FPGROWTH
+      ? "FP-Growth (Spark)"
+      : algorithm === AlgorithmType.MLXTEND_APRIORI
+        ? "Apriori (Python)"
+        : "FP-Growth (Python)";
+
+  if (twoStage) {
+    return locale === "vi"
+      ? "Hybrid SOC 2 tầng — Tùy chỉnh"
+      : "Two-Stage Hybrid SOC — Custom";
+  }
+  if (enableCba) {
+    return locale === "vi"
+      ? `${algoLabel} + CBA — Tối ưu luật`
+      : `${algoLabel} + CBA — Pruned`;
+  }
+  if (classBalanced) {
+    return locale === "vi"
+      ? `${algoLabel} — Cân bằng lớp hiếm`
+      : `${algoLabel} — Class-Balanced`;
+  }
+  const presetNames: Record<MiningPreset, { vi: string; en: string }> = {
+    [MiningPreset.CONSERVATIVE]: { vi: "Chặt chẽ", en: "Conservative" },
+    [MiningPreset.BALANCED]: { vi: "Cân bằng", en: "Balanced" },
+    [MiningPreset.EXPLORATORY]: { vi: "Mở rộng", en: "Exploratory" },
+    [MiningPreset.CUSTOM]: { vi: "Tùy chỉnh", en: "Custom" },
+  };
+  return `${algoLabel} — ${presetNames[preset][locale]}`;
+}
+
 export function MiningBuilderPanel({
   datasetStats,
   presets,
   onModelCreated,
 }: MiningBuilderPanelProps) {
-  const { t } = useLanguage();
+  const { locale, t } = useLanguage();
   const [selectedFeatures, setSelectedFeatures] = useState<string[]>([]);
   const [discretizationMethod, setDiscretizationMethod] = useState<DiscretizationMethod>(
     DiscretizationMethod.QUANTILE
@@ -34,7 +73,8 @@ export function MiningBuilderPanel({
   const [trainRatio, setTrainRatio] = useState<number>(0.7);
   const [algorithm, setAlgorithm] = useState<AlgorithmType>(AlgorithmType.SPARK_FPGROWTH);
   const [preset, setPreset] = useState<MiningPreset>(MiningPreset.BALANCED);
-  const [modelName, setModelName] = useState<string>("IDS2018 Custom Mining");
+  const [customNameEdited, setCustomNameEdited] = useState<boolean>(false);
+  const [modelName, setModelName] = useState<string>("FP-Growth (Spark) — Cân bằng");
   const [minSupport, setMinSupport] = useState<number>(0.015);
   const [minConfidence, setMinConfidence] = useState<number>(0.65);
   const [minLift, setMinLift] = useState<number>(1.2);
@@ -45,6 +85,21 @@ export function MiningBuilderPanel({
   const [hierarchicalTwoStage, setHierarchicalTwoStage] = useState<boolean>(false);
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!customNameEdited) {
+      setModelName(
+        buildSuggestedModelName(
+          algorithm,
+          preset,
+          classBalanced,
+          enableCbaPruning,
+          hierarchicalTwoStage,
+          locale
+        )
+      );
+    }
+  }, [algorithm, preset, classBalanced, enableCbaPruning, hierarchicalTwoStage, locale, customNameEdited]);
 
   useEffect(() => {
     if (datasetStats && selectedFeatures.length === 0) {
@@ -80,7 +135,7 @@ export function MiningBuilderPanel({
     try {
       const created = await runFpgrowthMiningJob({
         dataset_id: datasetStats.dataset.id,
-        model_name: modelName.trim() || "IDS2018 Mining Model",
+        model_name: modelName.trim() || "FP-Growth — Tùy chỉnh",
         algorithm,
         preset,
         selected_features: selectedFeatures,
@@ -245,7 +300,10 @@ export function MiningBuilderPanel({
             <input
               type="text"
               value={modelName}
-              onChange={(e) => setModelName(e.target.value)}
+              onChange={(e) => {
+                setCustomNameEdited(true);
+                setModelName(e.target.value);
+              }}
               className="tm-input w-full px-3 py-2 text-xs"
               required
             />

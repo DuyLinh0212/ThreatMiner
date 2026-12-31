@@ -11,6 +11,7 @@ import {
   DetectionNavIcon,
   EvaluationNavIcon,
   GlobeLangIcon,
+  GlossaryNavIcon,
   MenuRailIcon,
   MiningNavIcon,
   OverviewNavIcon,
@@ -26,6 +27,7 @@ interface NavEntry {
 const NAV_ITEMS: NavEntry[] = [
   { href: "/", key: "overview", icon: OverviewNavIcon },
   { href: "/datasets", key: "datasets", icon: DatasetNavIcon },
+  { href: "/glossary", key: "glossary", icon: GlossaryNavIcon },
   { href: "/mining", key: "mining", icon: MiningNavIcon },
   { href: "/evaluation", key: "evaluation", icon: EvaluationNavIcon },
   { href: "/detection", key: "detection", icon: DetectionNavIcon },

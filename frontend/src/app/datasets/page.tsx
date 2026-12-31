@@ -17,6 +17,7 @@ import {
   getDatasetStatsById,
   triggerDatasetReprofile,
 } from "@/lib/apiClient";
+import { DARK_CHART_TOOLTIP_PROPS } from "@/lib/chartTheme";
 import {
   formatFileSize,
   formatIntegerCount,
@@ -222,14 +223,7 @@ export default function DatasetsPage() {
                       width={125}
                       tick={{ fill: "#CBD5E1", fontSize: 11 }}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#0F172A",
-                        border: "1px solid #253559",
-                        borderRadius: "10px",
-                        fontSize: "12px",
-                      }}
-                    />
+                    <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                     <Bar dataKey="count" radius={[0, 6, 6, 0]}>
                       {stats.top_traffic_types.map((entry, idx) => (
                         <Cell
@@ -280,14 +274,7 @@ export default function DatasetsPage() {
                         tick={{ fill: "#94A3B8", fontSize: 10 }}
                       />
                       <YAxis tick={{ fill: "#94A3B8", fontSize: 11 }} />
-                      <Tooltip
-                        contentStyle={{
-                          backgroundColor: "#0F172A",
-                          border: "1px solid #253559",
-                          borderRadius: "10px",
-                          fontSize: "12px",
-                        }}
-                      />
+                      <Tooltip {...DARK_CHART_TOOLTIP_PROPS} />
                       <Bar dataKey="count" fill="#6366F1" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
